@@ -204,6 +204,31 @@ public class PhishingController : MonoBehaviour
     [SerializeField] Text reflectionFlags;
     [SerializeField] Text reflectionScore;
 
+    [Header("Aftermath (stage 2)")]
+    [SerializeField] GameObject breachPanel;
+    [SerializeField] GameObject[] breachSkins;
+    [SerializeField] Text breachFriends;
+    [SerializeField] Text breachFeed;
+    [SerializeField] Text breachStatus;
+    [SerializeField] Button[] breachButtons;
+    [SerializeField] Button breachDone;
+    [SerializeField] GameObject trapRoot;
+    [SerializeField] Text trapText;
+    [SerializeField] GameObject recoverPanel;
+    [SerializeField] Button recoverSetPassword;
+    [SerializeField] Text recoverStatus;
+
+    const float TheftInterval = 5f, SpreadInterval = 3.2f, TrapDelay = 13f;
+    static readonly string[] Friends = { "มิ้นท์", "ภูมิ", "แพรว", "ต้น", "ฟ้า", "โอม", "นุ่น", "เบนซ์" };
+    static readonly string[] BreachActions = { "เปลี่ยน|รหัสผ่าน (เว็บ|ทางการ)", "เปิด|ยืนยัน|สอง|ชั้น (2FA)", "เตือน|เพื่อน|ทุก|คน", "รายงาน|บัญชี|ให้|ทีมงาน" };
+    static readonly string[] BreachDone = { "เปลี่ยน|รหัสผ่าน|แล้ว", "เปิด 2FA แล้ว", "เตือน|เพื่อน|แล้ว", "รายงาน|แล้ว" };
+
+    readonly List<string> feed = new List<string>();
+    readonly List<(int change, string note)> recovery = new List<(int, string)>();
+    int skinsLeft = 3, lostSkins, friendsHit;
+    bool passwordChanged, twoFactor, warned, reported, trapPaid, spreading;
+    readonly bool[] breachTaken = new bool[4];
+
     readonly MailState[] states = new MailState[Mails.Length];
     readonly List<string> choiceLog = new List<string>();
     readonly List<(int change, string note)> pending = new List<(int, string)>();
@@ -251,6 +276,14 @@ public class PhishingController : MonoBehaviour
         fakeSitePanel.SetActive(false);
         outcomePanel.SetActive(false);
         reflectionPanel.SetActive(false);
+        breachPanel.SetActive(false);
+        recoverPanel.SetActive(false);
+        for (int i = 0; i < breachButtons.Length; i++)
+        {
+            int act = i;
+            breachButtons[i].onClick.AddListener(() => BreachAct(act));
+            ButtonLabel(breachButtons[i]).text = BreachActions[i];
+        }
         SelectMessage(0);
     }
 
@@ -543,6 +576,8 @@ public class PhishingController : MonoBehaviour
     {
         GameSession.ForgetChapter(Chapter);
         GameSession.AccountStolen = outcome == Outcome.Stolen;
+        GameSession.ScamSpreadTo = 0;
+        GameSession.WarnedFriends = false;
         foreach (var (change, note) in pending)
             GameSession.Record(Chapter, ProfileAxis.AccountSecurity, change, note);
 
@@ -551,18 +586,9 @@ public class PhishingController : MonoBehaviour
         {
             case Outcome.Stolen:
                 GameSession.Record(Chapter, ProfileAxis.AccountSecurity, -3, stolenNote ?? "ใส่รหัสผ่านในเว็บปลอมที่มาจากข้อความแจกของฟรี");
-                outcomeTitle.text = "เกิดอะไรขึ้นกับบัญชีของคุณ?";
-                lines = new[]
-                {
-                    "แจ้งเตือน: มี|การ|เข้า|สู่|ระบบ|บัญชี|ของคุณ|จาก|อุปกรณ์|ใหม่",
-                    "รหัสผ่าน|ของคุณ|ถูก|เปลี่ยน คุณ|ล็อกอิน|ไม่ได้|แล้ว",
-                    "สกิน|ทั้ง 3 ชิ้น|ถูก|โอน|ไป|ให้|บัญชี|อื่น",
-                    "มิ้นท์: “ทำไม|ส่ง|ลิงก์|แจก|สกิน|ฟรี|มา|ให้|ทั้ง|ห้อง|เลย|อะ?”",
-                    "คุณ|ต้อง|ติดต่อ|ฝ่าย|ช่วยเหลือ|เพื่อ|กู้|บัญชี|คืน ซึ่ง|ใช้|เวลา|หลาย|วัน",
-                };
-                skinCount.text = "0 ชิ้น";
-                skinIcons.SetActive(false);
-                break;
+                officialSitePanel.SetActive(false);
+                StartCoroutine(Aftermath());
+                return;
 
             case Outcome.Escaped:
                 GameSession.Record(Chapter, ProfileAxis.AccountSecurity, -1, "กดลิงก์จากข้อความที่ไม่รู้ว่าใครส่งมา");
@@ -596,7 +622,12 @@ public class PhishingController : MonoBehaviour
                 break;
         }
 
-        // Things that went wrong on the way show up as extra consequences, as many as fit on the card.
+        PresentOutcome(outcome, lines);
+    }
+
+    /// <summary>Shows the outcome card. Things that went wrong on the way show up as extra consequences, as many as fit.</summary>
+    void PresentOutcome(Outcome outcome, string[] lines)
+    {
         var all = new List<string>(lines);
         var extras = new List<string>();
         if (lentAccount)
@@ -649,6 +680,186 @@ public class PhishingController : MonoBehaviour
         fakeSitePanel.SetActive(false);
         stolenNote = "ใส่รหัสผ่านในเว็บปลอมที่มาจากข้อความแจกของฟรี";
         ShowOutcome(Outcome.Stolen);
+    }
+
+    // ---- Aftermath: the account is stolen and the damage spreads in real time ----
+
+    IEnumerator Aftermath()
+    {
+        skinsLeft = 3; lostSkins = 0; friendsHit = 0;
+        passwordChanged = twoFactor = warned = reported = trapPaid = false;
+        spreading = true;
+        System.Array.Clear(breachTaken, 0, breachTaken.Length);
+        recovery.Clear();
+        feed.Clear();
+        recoverPanel.SetActive(false);
+        trapRoot.SetActive(false);
+        breachDone.gameObject.SetActive(false);
+        foreach (var skin in breachSkins) skin.SetActive(true);
+        breachPanel.SetActive(true);
+        AddFeed("<color=" + WarnHex + ">ระบบ: บัญชี|ของคุณ|ถูก|เข้า|ใช้|จาก|อุปกรณ์|ใหม่</color>");
+        RefreshBreach();
+
+        float theft = TheftInterval, spread = 2f, trap = TrapDelay;
+        bool trapShown = false;
+        while (!breachDone.gameObject.activeSelf)
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (!passwordChanged && skinsLeft > 0 && (theft -= dt) <= 0f)
+            {
+                theft = TheftInterval;
+                LoseSkin("สกิน|ถูก|โอน|ไป|บัญชี|อื่น");
+            }
+            if (spreading && friendsHit < Friends.Length && (spread -= dt) <= 0f)
+            {
+                spread = SpreadInterval;
+                SpreadTo(Friends[friendsHit]);
+            }
+            if (!trapShown && (trap -= dt) <= 0f)
+            {
+                trapShown = true;
+                trapText.text = "<b>NovaW0rld_Support</b>\n“เรา|กู้|สกิน|คืน|ให้|ได้ ชำระ|ค่า|ธรรมเนียม <b>฿100</b> แล้ว|ส่ง|รหัส|ยืนยัน|มา|ให้|เรา|ด่วน!”";
+                trapRoot.SetActive(true);
+                Sfx.Ping(0.4f);
+            }
+            if (passwordChanged && !breachDone.gameObject.activeSelf)
+                breachDone.gameObject.SetActive(true);
+            yield return null;
+        }
+    }
+
+    void AddFeed(string line)
+    {
+        feed.Add(line);
+        if (feed.Count > 6) feed.RemoveAt(0);
+        breachFeed.text = string.Join("\n\n", feed);
+    }
+
+    void SpreadTo(string friend)
+    {
+        friendsHit++;
+        AddFeed($"<color={NeutralHex}>คุณ → {friend}:</color> “รับ|สกิน|ฟรี|ที่|นี่|เลย! nova-w0rld-gift.com”");
+        Sfx.Ping(0.25f);
+        RefreshBreach();
+    }
+
+    void LoseSkin(string reason)
+    {
+        if (skinsLeft <= 0) return;
+        skinsLeft--; lostSkins++;
+        AddFeed("<color=" + WarnHex + ">ระบบ: " + reason + "</color>");
+        UiFx.Punch(this, breachSkins[skinsLeft].transform, 0.2f);
+        RefreshBreach();
+    }
+
+    void RefreshBreach()
+    {
+        for (int i = 0; i < breachSkins.Length; i++) breachSkins[i].SetActive(i < skinsLeft);
+        breachFriends.text = $"{friendsHit} / {Friends.Length} คน";
+        breachButtons[1].interactable = passwordChanged && !breachTaken[1];
+        for (int i = 0; i < breachButtons.Length; i++)
+            if (breachTaken[i]) { breachButtons[i].interactable = false; ButtonLabel(breachButtons[i]).text = BreachDone[i]; }
+        breachStatus.text = !passwordChanged
+            ? "<color=" + WarnHex + ">ยัง|ไม่|ปลอดภัย เริ่ม|จาก|เปลี่ยน|รหัสผ่าน|ผ่าน|เว็บ|ทางการ</color>"
+            : "<color=" + GoodHex + ">รหัสผ่าน|ใหม่|ใช้|ได้|แล้ว ทำ|ขั้น|ที่|เหลือ|ต่อ|ได้</color>";
+    }
+
+    void BreachAct(int act)
+    {
+        // 2FA can only be set up once the player is back in control of the account.
+        if (breachTaken[act] || (act == 1 && !passwordChanged)) return;
+        switch (act)
+        {
+            case 0:
+                recoverStatus.text = "";
+                recoverSetPassword.interactable = true;
+                recoverPanel.SetActive(true);
+                return;
+            case 1:
+                twoFactor = true;
+                recovery.Add((1, "เปิดการยืนยันสองชั้น (2FA) หลังเปลี่ยนรหัสผ่าน"));
+                AddFeed("<color=" + GoodHex + ">ระบบ: เปิด|ยืนยัน|สอง|ชั้น|แล้ว ต่อ|ไป|ต้อง|มี|รหัส|จาก|มือถือ|ด้วย</color>");
+                break;
+            case 2:
+                warned = true; spreading = false;
+                recovery.Add((1, "เตือนเพื่อนทุกคนไม่ให้กดลิงก์"));
+                AddFeed("คุณ → ทุก|คน: “บัญชี|ฉัน|ถูก|แฮก อย่า|กด|ลิงก์|ที่|ส่ง|ไป!”");
+                break;
+            case 3:
+                reported = true;
+                int back = passwordChanged ? lostSkins : Mathf.Min(1, lostSkins);
+                skinsLeft += back; lostSkins -= back;
+                recovery.Add((1, "รายงานบัญชีที่ถูกแฮกให้ทีมงาน"));
+                AddFeed(back > 0
+                    ? $"<color={GoodHex}>ทีมงาน: รับ|เรื่อง|แล้ว คืน|สกิน|ให้ {back} ชิ้น</color>"
+                    : "ทีมงาน: รับ|เรื่อง|แล้ว กำลัง|ตรวจสอบ");
+                break;
+        }
+        breachTaken[act] = true;
+        Sfx.Ping(0.3f);
+        RefreshBreach();
+    }
+
+    /// <summary>Button on the official recovery page.</summary>
+    public void SetNewPassword()
+    {
+        recoverSetPassword.interactable = false;
+        recoverStatus.text = "<color=" + GoodHex + "><b>ตั้ง|รหัสผ่าน|ใหม่|แล้ว</b></color>  ระบบ|ออก|จาก|ทุก|อุปกรณ์|ให้";
+        passwordChanged = true; spreading = false;
+        breachTaken[0] = true;
+        recovery.Add((1, "เปลี่ยนรหัสผ่านผ่านเว็บทางการ และไม่ใช้รหัสซ้ำกับที่อื่น"));
+        AddFeed("<color=" + GoodHex + ">ระบบ: เปลี่ยน|รหัสผ่าน|แล้ว อุปกรณ์|อื่น|ถูก|ออก|จาก|ระบบ|หมด</color>");
+        Sfx.Ping(0.3f);
+        RefreshBreach();
+    }
+
+    public void CloseRecovery() => recoverPanel.SetActive(false);
+
+    /// <summary>The "recover your skins for ฿100" message: paying only feeds the scammer.</summary>
+    public void PayTrap()
+    {
+        trapPaid = true;
+        trapRoot.SetActive(false);
+        recovery.Add((-1, "จ่ายเงินให้คนที่อ้างว่ากู้สกินคืนได้"));
+        AddFeed("<color=" + WarnHex + ">NovaW0rld_Support: ขอ|รหัส|ยืนยัน|อีก…แล้ว|ก็|หาย|ไป</color>");
+        if (skinsLeft > 0) LoseSkin("สกิน|อีก|ชิ้น|ถูก|ยึด|หลัง|จ่าย|เงิน");
+        if (!warned && !passwordChanged && friendsHit < Friends.Length) SpreadTo(Friends[friendsHit]);
+        RefreshBreach();
+    }
+
+    public void IgnoreTrap()
+    {
+        trapRoot.SetActive(false);
+        AddFeed("คุณ|ไม่|สนใจ|ข้อความ|ขอ|เงิน|นั้น");
+    }
+
+    /// <summary>"See the result" after recovering: what the player did turns into the outcome card.</summary>
+    public void FinishAftermath()
+    {
+        breachPanel.SetActive(false);
+        recoverPanel.SetActive(false);
+        foreach (var (change, note) in recovery)
+            GameSession.Record(Chapter, ProfileAxis.AccountSecurity, change, note);
+        GameSession.ScamSpreadTo = friendsHit;
+        GameSession.WarnedFriends = warned;
+
+        skinCount.text = skinsLeft + " ชิ้น";
+        skinIcons.SetActive(skinsLeft > 0);
+        for (int i = 0; i < skinIcons.transform.childCount; i++)
+            skinIcons.transform.GetChild(i).gameObject.SetActive(i < skinsLeft);
+
+        outcomeTitle.text = "บัญชีกลับมาอยู่ในมือคุณแล้ว";
+        var lines = new List<string>
+        {
+            friendsHit == 0 ? "ยัง|ไม่|มี|เพื่อน|คน|ไหน|ได้|รับ|ลิงก์|หลอก"
+                : $"ลิงก์|หลอก|ถูก|ส่ง|ไป|หา|เพื่อน {friendsHit} คน ก่อน|ที่|ทุก|อย่าง|จะ|หยุด",
+            skinsLeft == 3 ? "สกิน|ทั้ง 3 ชิ้น|ยัง|อยู่ ครบ"
+                : $"สกิน|เหลือ {skinsLeft} จาก 3 ชิ้น" + (lostSkins > 0 ? $" (ยัง|ขาด {lostSkins} ชิ้น|ที่|ต้อง|ตาม|เรื่อง|ต่อ)" : ""),
+            warned ? "เพื่อน|รู้|แล้ว|ว่า|ไม่|ควร|กด|ลิงก์|นั้น" : "เพื่อน|บาง|คน|ยัง|ไม่|รู้|ว่า|ลิงก์|นั้น|ไม่|ปลอดภัย",
+            twoFactor ? "เปิด|ยืนยัน|สอง|ชั้น|แล้ว ถ้า|รหัส|รั่ว|อีก คน|อื่น|ก็|เข้า|บัญชี|ไม่ได้" : "ยัง|ไม่|ได้|เปิด|ยืนยัน|สอง|ชั้น ถ้า|รหัส|รั่ว|อีก|จะ|เสี่ยง|อีก",
+        };
+        if (trapPaid) lines.Add("คน|ที่|อ้าง|ว่า|กู้|สกิน|ให้|ไม่|ได้|ช่วย|จริง ๆ เงิน|ที่|จ่าย|ไป|ไม่|กลับ|มา");
+        PresentOutcome(Outcome.Stolen, lines.ToArray());
     }
 
     // ---- Helpers ----

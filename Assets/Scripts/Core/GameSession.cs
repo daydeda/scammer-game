@@ -26,6 +26,12 @@ public static class GameSession
     /// <summary>Chapter 2: the player typed their password into the fake skin giveaway page.</summary>
     public static bool AccountStolen { get; set; }
 
+    /// <summary>Chapter 2 aftermath: how many friends got the scam link from the stolen account.</summary>
+    public static int ScamSpreadTo { get; set; }
+
+    /// <summary>Chapter 2 aftermath: the player warned their friends not to click the link.</summary>
+    public static bool WarnedFriends { get; set; }
+
     public static List<Decision> Decisions { get; } = new List<Decision>();
 
     public static void Record(int chapter, ProfileAxis axis, int change, string note)

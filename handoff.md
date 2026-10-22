@@ -21,12 +21,13 @@ The user does not want chapters that are "read, press a button, press next". Eve
 
 ## Done (playable start to finish)
 
-MainMenu → **Bedroom** → (ProfileSetup on the computer) → **NovaWorld** → (Phishing inbox over the game) → friends react → choose "keep walking" or "main menu".
+MainMenu → **Bedroom** → (ProfileSetup on the computer) → **NovaWorld** → (Phishing inbox over the game; if the account is stolen, the live aftermath) → friends react → choose "keep walking" or "main menu" → in free roam, Mint (marked) offers to replay the inbox or go to the main menu.
 
 | Part | What it does |
 |---|---|
 | Bedroom (3D) | Pick 1 of 5 characters → the phone buzzes → Mint's invite in a phone chat → walk to the desk → the character sits, the camera moves to the monitor → Chapter 1 profile screen → fade to Nova World |
-| Nova World (3D) | Town plaza with a fountain, stalls, houses, trees, the "NOVA WORLD" gate, and 4 other players walking around. ZeroX is idle by a stall. Talk to Mint and ภูมิ → the "new message from NovaW0rld_Event" pop-up → Chapter 2 → reaction lines that depend on the outcome (stolen / reported / escaped / ignored) |
+| Nova World (3D) | Town plaza with a fountain, stalls, houses, trees, the "NOVA WORLD" gate, and 4 other players walking around. ZeroX is idle by a stall. Talk to Mint and ภูมิ → the "new message from NovaW0rld_Event" pop-up → Chapter 2 → reaction lines that depend on the outcome (stolen: did the link spread, did you warn friends / reported / escaped / ignored) |
+| Free roam after Chapter 2 (new) | "เดินเล่นต่อ" no longer dead-ends. The objective says to walk around or talk to Mint; Mint gets her marker back and offers: replay the inbox / main menu / not now. Her line hints that some classmates got their accounts stolen and had to recover them, which points players at the Stage 2 path without announcing it. The "จบบทที่ 2" prompt is shown only once; replays go straight back to free roam. `NovaWorldDirector.PlayInbox` holds the open-inbox + reactions part |
 | Consequence from Ch.1 in 3D | The name tag above the player's avatar shows their **real name** if they made it public, and ภูมิ comments on it |
 | Shared 3D systems | Third-person movement and camera, dollhouse cutaway walls, interactables with markers, HUD (goal, use prompt, dialogue and choices, phone, notices, fades, character picker), touch joystick, `AppScreen` overlay |
 | **Chapter 2: Nova World Inbox, stage 1 (new)** | See below |
@@ -49,29 +50,41 @@ Files: `Assets/Scripts/UI/PhishingController.cs`, `Assets/Editor/PhishingSceneBu
 
 Tested by driving the screens from code in Play mode (tool limits, clues, scoring, the finish button) and by looking at a screenshot of the inbox. **Not tested with a real mouse or touch.**
 
-## Next step: Chapter 2, stages 2 and 3 (approved design)
+### Chapter 2, stage 2: live aftermath (done 2026-10-23)
 
-### Stage 2: live aftermath (only if the account is stolen)
-Replace the current text-only "Stolen" outcome with a short real-time scene (about 2 minutes):
-- **Chat feed:** messages "sent by you" reach Mint and ภูมิ every few seconds; the number of friends hit climbs until the player acts.
-- **Inventory:** the 3 skins disappear one by one (the lobby panel already has `skinIcons` and `skinCount`).
-- **Recovery actions:** change the password (via the official site), turn on 2FA (only available after the password change), report, warn friends (stops the spread).
-- **A trap:** a "recover your skins for ฿100" message arrives; falling for it makes things worse.
-- The order matters. The result shows how many friends were affected and how many skins came back, **never a pass/fail screen**.
-- Scoring plan: each recovery step +1, falling for the ฿100 trap −1, on top of the existing −3.
-- Hook point: `PhishingController.ShowOutcome(Outcome.Stolen)`. Build the new panels in `PhishingSceneBuilder` and reuse `UiFx` for the animations.
-- The 3D world could also react afterwards (friends keep their distance, a warning on the name tag) through `NovaWorldDirector`.
+Only happens when the account is stolen (typing the password on the fake login page, or sending it to fake "Support"). **Testers: Stage 2 is invisible on the safe path**; play the Phishing scene alone and fall for a scam, or replay via Mint.
+
+- `ShowOutcome(Outcome.Stolen)` records −3 and starts `Aftermath()` instead of a text card. Panels: `BreachPanel` (skins left, friends-hit counter, live feed, trap card, 4 actions) and `RecoverPanel` (the official `novaworld.com/recover` page), both built by `PhishingSceneBuilder.BuildBreach` / `BuildRecovery`.
+- Real time: a skin is taken every `TheftInterval` (5 s) until the password changes; the scam goes to the next friend in `Friends` (8 names) every `SpreadInterval` (3.2 s) until the password changes or friends are warned. The ฿100 trap appears after `TrapDelay` (13 s) unless the password was already changed.
+- Actions (one colour): change password (opens the recovery page) · 2FA (locked until the password is changed, also guarded in code) · warn friends (stops the spread) · report (returns **all** lost skins if the password was already changed, otherwise only 1, and later thefts continue). Paying the trap loses another skin and spreads to one more friend.
+- "ดูผลลัพธ์" appears once the password is changed (no dead end; the recovery page always works). The outcome card lists friends reached, skins left, whether friends know, and 2FA, plus the trap line if paid. No pass/fail.
+- Scoring: password +1, 2FA +1, warn +1, report +1, trap −1 (recorded at "ดูผลลัพธ์", after the −3). `GameSession.ScamSpreadTo` and `GameSession.WarnedFriends` feed the Nova World reactions.
+- The feed box has a `RectMask2D` and keeps the last 6 entries, so old lines scroll off the top.
+
+**Verified in Play mode (2026-10-23, driven from code, Unity unfocused):**
+- Safe path in Nova World: report both scams, decline ภูมิ, handle the real ones → no aftermath, "reported" card, +3, `AccountStolen` false, Mint's "ดีที่รีพอร์ต" reaction.
+- Free roam: "เดินเล่นต่อ" → objective + Mint usable → "ไว้ก่อน" returns to roaming → Mint again → replay reopens the inbox over the world.
+- Fake login link → fake site (login disabled until the password box is tapped) → aftermath. Warn friends stopped the spread at 2; paying the trap cost a skin; password change stopped thefts (skins stayed put for 14 s afterwards); outcome card and decisions correct (−3 +1 −1 +1); reactions: ภูมิ got the link, Mint thanks you for warning.
+- Fake Support password → aftermath. 2FA button disabled before the password change (and the code guard now rejects it); early report returned only 1 of 3 skins; ignoring the trap closes it; outcome card correct; reaction "ฉันเกือบกดแล้ว" (spread 5, no warning).
+- Screenshots of the aftermath (with the trap), the recovery page and the outcome card: no overlaps after the feed fix. The lobby picture now renders (the earlier "white square" note seems resolved).
+
+**Not verified:** real mouse/keyboard/touch on the new buttons; how the timings feel to a real player (5 s / 3.2 s / 13 s are guesses); small Thai marks in screenshots (captures were 1101×600, too small to check tone marks such as ชิ้น); the Thai copy with a native speaker; the sound levels of the new pings.
+
+## Next step: Chapter 2, stage 3 (approved design)
 
 ### Stage 3: case review and tuning
 - Replace `ShowReflection` (currently a placeholder: per message, the verdict and which tools were used) with a **timeline of what the player did**, plus each message's real answer, the clues found and the clues **missed** (missed clues can pulse in turn).
 - Animate the Digital Profile axis change (old value → new value, with the decision note beside it). A reusable `AxisBar` would also serve Chapter 1 and the ending.
 - Tune timing, the clue wording and the budget of tool uses after playtesting.
+- Include the Stage 2 actions in the timeline (when the password was changed, when friends were warned, the trap).
+- Optional: the 3D world reacts longer-term to a stolen account (friends keep their distance, a warning on the name tag).
 
 ## Known gaps and things to check by hand
 
 - **Real keyboard, mouse and touch input.** Background playtests can't send keys or touches. Check walking (WASD / joystick), camera drag and zoom, and tapping the inbox rows, tools and action buttons. Also try `GameInput.ForceTouchControls = true` or a phone build.
 - **The Chapter 2 inbox layout on a real device** (button text wrapping, e.g. "ไม่ให้ แต่ชวนเล่นด้วยกัน").
-- **Player picture in the Chapter 2 lobby panel** showed as a plain white square in the standalone Phishing scene; it was not checked whether it did before. Look at `ProfilePictureArt` and `Awake` in `PhishingController`.
+- **Player picture in the Chapter 2 lobby panel** once showed as a plain white square in the standalone Phishing scene; on 2026-10-23 it rendered correctly (a smiley avatar). Keep an eye on it.
+- **Background playtesting caveat:** in one run, Play mode state didn't match what the previous `execute_code` call reported (looked like the session restarted under the call). Entering Play mode in one call and driving it in later, shorter calls (under ~1500 steps each, to stay inside the MCP timeout) worked reliably.
 - **The ping sound has never been listened to** (only checked that it plays without errors). Tune pitch and volume in `Sfx`.
 - **The Thai copy** (all of it, especially the new inbox text) hasn't been reviewed by a native speaker or teacher. There is still no recorded audio.
 - **Walk speed vs. animation.** Feet may slide; tune `walkSpeed` / `runSpeed` in `PlayerMotor` or the blend thresholds.
@@ -131,9 +144,9 @@ After Chapter 2 is finished, the plan from before this session still stands: **S
 2. Controls:
    - **PC:** WASD to walk, Shift to run, drag the mouse to turn the camera, scroll to zoom, E to use or advance.
    - **Touch:** joystick bottom-left, drag the screen to turn, tap the purple prompt or the dialogue box.
-3. In the inbox: click a message in the list, use up to two tools, pick an action; when all six are handled, "ดูผลลัพธ์" appears.
+3. In the inbox: click a message in the list, use up to two tools, pick an action; when all six are handled, "ดูผลลัพธ์" appears. To see Stage 2, fall for a scam (open the free-skin link and log in, or reply to "Support" with the password). Back in Nova World, talk to Mint to replay.
 4. For playtesting through Unity MCP, see "Unity MCP gotchas" in `CLAUDE.md`, especially stepping Play mode with `EditorApplication.Step()`.
 
 ## Git
 
-The work is committed to `main` and pushed to the private GitHub repo `origin`, including `CLAUDE.md`.
+Earlier work is committed to `main` and pushed to the private GitHub repo `origin`, including `CLAUDE.md`. The Chapter 2 stage 2 + free-roam work is on the local branch `chapter2-stage2` (not pushed, not merged). Unity-touched settings files (`ProjectSettings/*`, `Packages/*`, URP global settings) and `.vscode/` were left uncommitted on purpose.
