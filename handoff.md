@@ -68,7 +68,7 @@ Only happens when the account is stolen (typing the password on the fake login p
 - Fake Support password → aftermath. 2FA button disabled before the password change (and the code guard now rejects it); early report returned only 1 of 3 skins; ignoring the trap closes it; outcome card correct; reaction "ฉันเกือบกดแล้ว" (spread 5, no warning).
 - Screenshots of the aftermath (with the trap), the recovery page and the outcome card: no overlaps after the feed fix. The lobby picture now renders (the earlier "white square" note seems resolved).
 
-**Not verified:** real mouse/keyboard/touch on the new buttons; how the timings feel to a real player (5 s / 3.2 s / 13 s are guesses); small Thai marks in screenshots (captures were 1101×600, too small to check tone marks such as ชิ้น); the Thai copy with a native speaker; the sound levels of the new pings.
+**Not verified:** real mouse/keyboard/touch on the new buttons; how the timings feel to a real player (5 s / 3.2 s / 13 s are guesses); small Thai marks in screenshots (since fixed: see "Thai text rendering fix"); the Thai copy with a native speaker; the sound levels of the new pings.
 
 ## Next step: Chapter 2, stage 3 (approved design)
 
@@ -78,6 +78,15 @@ Only happens when the account is stolen (typing the password on the fake login p
 - Tune timing, the clue wording and the budget of tool uses after playtesting.
 - Include the Stage 2 actions in the timeline (when the password was changed, when friends were warned, the trap).
 - Optional: the 3D world reacts longer-term to a stolen account (friends keep their distance, a warning on the name tag).
+
+## Thai text rendering fix (2026-10-23)
+
+Two separate bugs, both fixed centrally in `Thai.cs` / `ThaiText.cs` (no label was patched by hand):
+1. **Bad line breaks.** `ThaiText` only knew the word breaks written as `|`; unmarked copy (mail data, decision notes, labels, runtime strings, player input) fell back to cutting near the line end, e.g. `สกิ ⏎ นปลอม`. Also, `Wrap` measured glyphs at the nominal size while Unity lays out at size × canvas scale, so on small scales (phones) Unity wrapped again on its own. Fix: dictionary word segmentation (`ThaiWords.cs`, ~620 words incl. everything harvested from the existing `|` copy), measuring at render size, and a check against Unity's layout. Stress test (172 game strings × 3 font sizes × 4 box widths × 6 canvas scales = 12,384 layouts): Thai mid-word cuts 76 → **0**, Unity re-wraps 30 → **0**. Only URLs wider than a 300-unit box still get cut.
+2. **Missing tone marks / vowels** (ที่ showed as ที, เปิด as เปด) everywhere, including the main menu. Kanit's PUA code points map to empty glyphs, so the old shaping erased marks. Fix: standard Unicode + mark offsets on the mesh (see `CLAUDE.md` → Thai text). Generated scenes were rebuilt; MainMenu's 7 `Text` labels were switched to `ThaiText` (script GUID swap, all references kept) and their baked PUA characters restored.
+
+Checked in Play mode with screenshots: Nova World dialogue (long unmarked line), the Stage 2 feed + trap, the recovery page, the outcome card, the main menu, and a 110 px mark test (ที่ นี้ เพื่อน น้ำ ทั้ง ป่า ปิ่น ฟ้า ฝั่ง ปี่ ฟื้น สิทธิ์ ปั๊ม). Input fields keep typed text unchanged (caret unaffected).
+Not checked: on a real phone, Bedroom/ProfileSetup screens visually (covered only by the stress test), and the Thai copy itself with a native speaker. The tall-consonant shift (`ThaiText.TallShift`) and stack gap (`StackGap`) are tuned by eye on Kanit.
 
 ## Known gaps and things to check by hand
 
