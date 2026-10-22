@@ -6,6 +6,21 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: 06bc6a5ffce5549f09727fa49e25bc75
+  - enabled: 1
+    path: Assets/Scenes/Bedroom.unity
+    guid: 528ee55582aa34eb6882a0c4d42872e2
+  - enabled: 1
+    path: Assets/Scenes/NovaWorld.unity
+    guid: a01717739eed54c8680944823a893370
+  - enabled: 1
+    path: Assets/Scenes/ProfileSetup.unity
+    guid: 13e6cda8014ce4dc397c8927ad504e25
+  - enabled: 1
+    path: Assets/Scenes/Phishing.unity
+    guid: e93dba6af133849508924e67c71b2e55
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
