@@ -5,7 +5,7 @@ using UnityEngine.UI;
 using static UiKit;
 
 /// <summary>
-/// Generates Assets/Scenes/Phishing.unity (Chapter 2: the "Free Legendary Skin" message).
+/// Generates Assets/Scenes/Phishing.unity (Chapter 2: the Nova World inbox).
 /// Run it from Tools > Cyberbullying Game > Build Phishing Scene.
 /// Thai copy that may wrap marks word breaks with '|' (see ThaiText).
 /// </summary>
@@ -27,8 +27,7 @@ static class PhishingSceneBuilder
 
         TopBar(canvas, "บทที่ 2  ·  ของฟรีจริงหรือ?");
         BuildLobby(canvas, so);
-        BuildMessage(canvas, controller, so);
-        BuildFriendChat(canvas, controller, so);
+        BuildInbox(canvas, controller, so);
         BuildOfficialSite(canvas, controller, so);
         BuildFakeSite(canvas, controller, so);
         BuildOutcome(canvas, controller, so);
@@ -79,104 +78,67 @@ static class PhishingSceneBuilder
         Label(name + "Name", lobby, name, 26, Color.white, FontStyle.Normal, new Vector2(50f, y), new Vector2(340f, 40f), TextAnchor.MiddleLeft);
     }
 
-    static void BuildMessage(Transform canvas, PhishingController controller, SerializedObject so)
+    const int MailCount = 6;
+
+    static void BuildInbox(Transform canvas, PhishingController controller, SerializedObject so)
     {
         var window = Box("MessageWindow", canvas, new Vector2(250f, -30f), new Vector2(1300f, 900f), Card);
-        Label("Header", window, "กล่องข้อความ  (1 ข้อความใหม่)", 28, MutedText, FontStyle.Bold, new Vector2(0f, 405f), new Vector2(1220f, 44f), TextAnchor.MiddleLeft);
+        Bind(so, "inboxHeader", Label("Header", window, "กล่อง|ข้อความ", 28, MutedText, FontStyle.Bold, new Vector2(0f, 405f), new Vector2(1220f, 44f), TextAnchor.MiddleLeft));
         Box("HeaderDivider", window, new Vector2(0f, 372f), new Vector2(1220f, 2f), Divider);
 
-        // The scam message. Each part gets a hotspot (in the order of PhishingController.Spots) for inspect mode.
-        var sender = Circle("SenderAvatar", window, new Vector2(-560f, 300f), 90f, Brand);
-        Label("SenderInitial", sender.transform, "N", 44, Color.white, FontStyle.Bold, Vector2.zero, new Vector2(90f, 90f));
-        Label("SenderName", window, "NovaW0rld_Event", 34, DarkText, FontStyle.Bold, new Vector2(-230f, 300f), new Vector2(560f, 50f), TextAnchor.MiddleLeft);
-        Label("Time", window, "เมื่อสักครู่", 24, MutedText, FontStyle.Normal, new Vector2(470f, 300f), new Vector2(260f, 40f), TextAnchor.MiddleRight);
-
-        Bind(so, "greeting", Label("Greeting", window, "สวัสดี @player0000!", 34, DarkText, FontStyle.Bold, new Vector2(0f, 205f), new Vector2(1220f, 50f), TextAnchor.MiddleLeft));
-        Label("Offer", window, "ยินดีด้วย! คุณ|ได้รับ|เลือก|ให้|รับ <b>Legendary Skin “Galaxy Dragon”</b> ฟรี! (แจก|เพียง 100 คน|เท่านั้น)", 30, DarkText, FontStyle.Normal, new Vector2(0f, 135f), new Vector2(1220f, 50f), TextAnchor.MiddleLeft);
-
-        var skin = Box("SkinArt", window, new Vector2(-330f, -10f), new Vector2(560f, 180f), new Color(0.2f, 0.12f, 0.45f));
-        Circle("Glow", skin, new Vector2(-170f, 0f), 140f, new Color(0.6f, 0.4f, 1f, 0.6f));
-        Circle("Core", skin, new Vector2(-170f, 0f), 80f, Gold);
-        Label("Rarity", skin, "LEGENDARY", 26, Gold, FontStyle.Bold, new Vector2(90f, 30f), new Vector2(340f, 40f), TextAnchor.MiddleLeft);
-        Label("SkinName", skin, "Galaxy Dragon", 40, Color.white, FontStyle.Bold, new Vector2(90f, -20f), new Vector2(340f, 56f), TextAnchor.MiddleLeft);
-
-        var timer = Box("Timer", window, new Vector2(330f, -10f), new Vector2(560f, 180f), new Color(1f, 0.92f, 0.93f));
-        Label("TimerLabel", timer, "สิทธิ์จะหมดใน", 28, Error, FontStyle.Normal, new Vector2(0f, 45f), new Vector2(500f, 40f));
-        Bind(so, "countdown", Label("Countdown", timer, "00:59", 72, Error, FontStyle.Bold, new Vector2(0f, -20f), new Vector2(500f, 90f)));
-
-        Label("Instructions", window, "กดลิงก์|ด้านล่าง แล้ว|ล็อกอิน|ด้วย|ชื่อผู้ใช้|และ|รหัสผ่าน|เพื่อ|ยืนยัน|สิทธิ์", 30, DarkText, FontStyle.Normal, new Vector2(0f, -140f), new Vector2(1220f, 50f), TextAnchor.MiddleLeft);
-        Label("Link", window, "<i>" + FakeUrl + "</i>", 30, LinkBlue, FontStyle.Normal, new Vector2(0f, -192f), new Vector2(1220f, 50f), TextAnchor.MiddleLeft);
-
-        var spots = so.FindProperty("spots");
-        var hotspots = new[]
+        // Message list on the left. The controller fills in each row's Title and Preview.
+        var rows = new Object[MailCount];
+        for (int i = 0; i < MailCount; i++)
         {
-            (name: "SpotSender", pos: new Vector2(-360f, 300f), size: new Vector2(520f, 104f)),
-            (name: "SpotTime", pos: new Vector2(470f, 300f), size: new Vector2(280f, 64f)),
-            (name: "SpotGreeting", pos: new Vector2(-300f, 205f), size: new Vector2(640f, 64f)),
-            (name: "SpotOffer", pos: new Vector2(0f, 135f), size: new Vector2(1236f, 60f)),
-            (name: "SpotSkin", pos: new Vector2(-330f, -10f), size: new Vector2(576f, 196f)),
-            (name: "SpotTimer", pos: new Vector2(330f, -10f), size: new Vector2(576f, 196f)),
-            (name: "SpotPassword", pos: new Vector2(0f, -140f), size: new Vector2(1236f, 60f)),
-            (name: "SpotLink", pos: new Vector2(-170f, -192f), size: new Vector2(880f, 60f)),
-        };
-        spots.arraySize = hotspots.Length;
-        for (int i = 0; i < hotspots.Length; i++)
-            spots.GetArrayElementAtIndex(i).objectReferenceValue = Hotspot(hotspots[i].name, window, hotspots[i].pos, hotspots[i].size);
+            var row = MakeButton("Row" + i, window, "", new Vector2(-440f, 310f - i * 128f), new Vector2(380f, 112f), Secondary, DarkText, null, 20);
+            Circle("Dot", row.transform, new Vector2(-165f, 24f), 18f, Brand);
+            Label("Title", row.transform, "", 26, DarkText, FontStyle.Bold, new Vector2(20f, 24f), new Vector2(300f, 40f), TextAnchor.MiddleLeft);
+            Label("Preview", row.transform, "", 20, MutedText, FontStyle.Normal, new Vector2(10f, -22f), new Vector2(340f, 36f), TextAnchor.MiddleLeft);
+            rows[i] = row;
+        }
+        BindArray(so, "rows", rows);
+        Box("ListDivider", window, new Vector2(-215f, -10f), new Vector2(2f, 740f), Divider);
 
-        Box("ChoicesDivider", window, new Vector2(0f, -238f), new Vector2(1220f, 2f), Divider);
+        // The open message on the right.
+        var detail = Rect("Detail", window, new Vector2(215f, -10f), new Vector2(860f, 780f));
+        var avatar = Circle("Avatar", detail, new Vector2(-350f, 330f), 84f, Brand);
+        Bind(so, "detailAvatar", avatar);
+        Bind(so, "detailInitial", Label("Initial", avatar.transform, "N", 40, Color.white, FontStyle.Bold, Vector2.zero, new Vector2(84f, 84f)));
+        Bind(so, "detailName", Label("Name", detail, "", 34, DarkText, FontStyle.Bold, new Vector2(60f, 345f), new Vector2(700f, 48f), TextAnchor.MiddleLeft));
+        Bind(so, "detailRole", Label("Role", detail, "", 22, MutedText, FontStyle.Normal, new Vector2(60f, 303f), new Vector2(700f, 32f), TextAnchor.MiddleLeft));
+        Bind(so, "detailBody", Label("Body", detail, "", 28, DarkText, FontStyle.Normal, new Vector2(0f, 195f), new Vector2(820f, 180f), TextAnchor.UpperLeft));
+        Bind(so, "detailLink", Label("Link", detail, "", 28, LinkBlue, FontStyle.Normal, new Vector2(-190f, 85f), new Vector2(440f, 44f), TextAnchor.MiddleLeft));
 
-        // Choices. All the same colour so none of them looks like "the right answer".
-        var choices = Rect("Choices", window, new Vector2(0f, -335f), new Vector2(1220f, 180f));
-        Label("Prompt", choices, "คุณจะทำอย่างไร?", 26, MutedText, FontStyle.Bold, new Vector2(0f, 65f), new Vector2(1220f, 40f), TextAnchor.MiddleLeft);
-        MakeButton("ClickLinkButton", choices, "กดลิงก์รับสกิน", new Vector2(-462f, -5f), new Vector2(296f, 76f), Brand, Color.white, controller.ClickLink, 28);
-        Bind(so, "inspectButton", MakeButton("InspectButton", choices, "ตรวจสอบ|ข้อความ|ก่อน", new Vector2(-154f, -5f), new Vector2(296f, 76f), Brand, Color.white, controller.StartInspecting, 26));
-        Bind(so, "askFriendButton", MakeButton("AskFriendButton", choices, "ถามมิ้นท์ก่อน", new Vector2(154f, -5f), new Vector2(296f, 76f), Brand, Color.white, controller.AskFriend, 28));
-        Bind(so, "officialSiteButton", MakeButton("OfficialSiteButton", choices, "เข้าเว็บ Nova World เอง", new Vector2(462f, -5f), new Vector2(296f, 76f), Brand, Color.white, controller.OpenOfficialSite, 26));
-        Bind(so, "reportButton", MakeButton("ReportButton", choices, "รายงานข้อความนี้", new Vector2(0f, -78f), new Vector2(600f, 56f), Brand, Color.white, controller.Report, 26));
-        Bind(so, "choices", choices.gameObject);
+        var timer = Box("CountdownBox", detail, new Vector2(250f, 85f), new Vector2(340f, 56f), new Color(1f, 0.92f, 0.93f));
+        Bind(so, "countdown", Label("Countdown", timer, "สิทธิ์หมดใน 00:59", 26, Error, FontStyle.Bold, Vector2.zero, new Vector2(320f, 52f)));
+        Bind(so, "countdownRoot", timer.gameObject);
 
-        var inspect = Box("InspectBar", window, new Vector2(0f, -345f), new Vector2(1240f, 170f), Secondary);
-        Bind(so, "inspectInfo", Label("Info", inspect, "", 26, DarkText, FontStyle.Normal, new Vector2(-170f, 0f), new Vector2(860f, 140f), TextAnchor.MiddleLeft));
-        Bind(so, "inspectCounter", Label("Counter", inspect, "พบจุดน่าสงสัย 0/5", 24, Error, FontStyle.Bold, new Vector2(445f, 40f), new Vector2(300f, 40f)));
-        MakeButton("DoneInspectingButton", inspect, "ตรวจเสร็จแล้ว", new Vector2(445f, -25f), new Vector2(300f, 70f), Brand, Color.white, controller.FinishInspecting, 26);
-        Bind(so, "inspectBar", inspect.gameObject);
+        // Investigation tools. Each message allows only some of them, so the player has to choose.
+        Bind(so, "toolsLabel", Label("ToolsLabel", detail, "", 22, Brand, FontStyle.Bold, new Vector2(0f, 35f), new Vector2(820f, 36f), TextAnchor.MiddleLeft));
+        var tools = new Object[3];
+        for (int i = 0; i < 3; i++)
+            tools[i] = MakeButton("Tool" + i, detail, "", new Vector2(-280f + i * 280f, -20f), new Vector2(270f, 72f), Brand, Color.white, null, 22);
+        BindArray(so, "toolButtons", tools);
+
+        var clue = Box("ClueBox", detail, new Vector2(0f, -150f), new Vector2(820f, 160f), Secondary);
+        Bind(so, "clueBox", clue.GetComponent<Image>());
+        Bind(so, "clueText", Label("Clues", clue, "", 20, DarkText, FontStyle.Normal, Vector2.zero, new Vector2(780f, 150f), TextAnchor.UpperLeft));
+
+        // Decisions. All the same colour so none of them looks like "the right answer".
+        var actions = new Object[3];
+        for (int i = 0; i < 3; i++)
+            actions[i] = MakeButton("Action" + i, detail, "", new Vector2(-280f + i * 280f, -275f), new Vector2(270f, 72f), Brand, Color.white, null, 22);
+        BindArray(so, "actionButtons", actions);
+
+        Bind(so, "finishButton", MakeButton("FinishButton", detail, "ดู|ผลลัพธ์", new Vector2(0f, -355f), new Vector2(460f, 56f), Success, Color.white, controller.Finish, 26));
     }
 
-    /// <summary>An invisible button over part of the message; it only shows a tint on hover and once tapped.</summary>
-    static Button Hotspot(string name, Transform parent, Vector2 position, Vector2 size)
+    static void BindArray(SerializedObject so, string field, Object[] values)
     {
-        var rect = Rect(name, parent, position, size);
-        var image = rect.gameObject.AddComponent<Image>();
-        Rounded(image);
-        image.color = Brand;
-        var button = rect.gameObject.AddComponent<Button>();
-        var colors = button.colors;
-        colors.normalColor = new Color(1f, 1f, 1f, 0f);
-        colors.highlightedColor = new Color(1f, 1f, 1f, 0.14f);
-        colors.pressedColor = new Color(1f, 1f, 1f, 0.24f);
-        colors.selectedColor = new Color(1f, 1f, 1f, 0f);
-        colors.disabledColor = new Color(1f, 1f, 1f, 0f);
-        button.colors = colors;
-        return button;
-    }
-
-    static void BuildFriendChat(Transform canvas, PhishingController controller, SerializedObject so)
-    {
-        var overlay = Overlay("FriendPanel", canvas);
-        var card = Box("Card", overlay, Vector2.zero, new Vector2(820f, 640f), Card);
-        Circle("Avatar", card, new Vector2(-330f, 250f), 70f, new Color(0.98f, 0.55f, 0.7f));
-        Label("Name", card, "มิ้นท์", 34, DarkText, FontStyle.Bold, new Vector2(-40f, 262f), new Vector2(500f, 44f), TextAnchor.MiddleLeft);
-        Label("Status", card, "ออนไลน์", 22, Success, FontStyle.Normal, new Vector2(-40f, 226f), new Vector2(500f, 30f), TextAnchor.MiddleLeft);
-        Box("Divider", card, new Vector2(0f, 190f), new Vector2(740f, 2f), Divider);
-
-        var mine = Box("MyBubble", card, new Vector2(110f, 105f), new Vector2(520f, 110f), Brand);
-        Label("Text", mine, "มิ้นท์ ได้|ข้อความ|แจก|สกิน Legendary ฟรี|ด้วย จริง|ป่ะ?", 26, Color.white, FontStyle.Normal, Vector2.zero, new Vector2(480f, 96f), TextAnchor.MiddleLeft);
-
-        var theirs = Box("FriendBubble", card, new Vector2(-70f, -60f), new Vector2(600f, 180f), Secondary);
-        Bind(so, "friendReply", Label("Text", theirs, "", 26, DarkText, FontStyle.Normal, Vector2.zero, new Vector2(560f, 166f), TextAnchor.MiddleLeft));
-
-        Bind(so, "closeFriendButton", MakeButton("CloseButton", card, "ปิดแชท", new Vector2(0f, -240f), new Vector2(360f, 76f), Secondary, DarkText, controller.CloseFriend));
-        Bind(so, "friendPanel", overlay.gameObject);
+        var property = so.FindProperty(field);
+        property.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
     }
 
     static void BuildOfficialSite(Transform canvas, PhishingController controller, SerializedObject so)
@@ -192,11 +154,12 @@ static class PhishingSceneBuilder
         Label("Tagline", banner, "ข่าวและกิจกรรม", 28, Gold, FontStyle.Bold, new Vector2(0f, -45f), new Vector2(1200f, 40f));
 
         var search = Box("Search", page, new Vector2(0f, 120f), new Vector2(1200f, 70f), Secondary);
-        Label("Query", search, "ค้นหา: “แจกสกิน Legendary ฟรี”   <color=#DB3842><b>ไม่พบกิจกรรมนี้</b></color>", 26, DarkText, FontStyle.Normal, Vector2.zero, new Vector2(1140f, 60f), TextAnchor.MiddleLeft);
+        Bind(so, "officialQuery", Label("Query", search, "", 26, DarkText, FontStyle.Normal, Vector2.zero, new Vector2(1140f, 60f), TextAnchor.MiddleLeft));
 
         NewsItem(page, 15f, "อัปเดตแพตช์ 2.3", "แผนที่|ใหม่ “Crystal Bay” และ|โหมด|ทีม 4 คน");
-        NewsItem(page, -105f, "เร็ว ๆ นี้: กิจกรรมกล่องสุ่ม Galaxy Box", "ลุ้น|รับ|สกิน|หายาก|จาก|กล่อง|สุ่ม|ใน|ร้านค้า|ของ|เกม");
-        NewsItem(page, -225f, "ประกาศเรื่องความปลอดภัย", "Nova World <b>จะ|ไม่|ขอ|รหัสผ่าน</b>|ของคุณ|ผ่าน|ข้อความ|หรือ|ลิงก์|ใด ๆ ทั้งสิ้น");
+        NewsItem(page, -105f, "ปิดปรับปรุงระบบวันเสาร์ 02:00–04:00 น.", "ช่วง|นั้น|จะ|เข้า|เกม|ไม่ได้ ขออภัย|ใน|ความ|ไม่|สะดวก");
+        NewsItem(page, -225f, "เร็ว ๆ นี้: กิจกรรมกล่องสุ่ม Galaxy Box", "ลุ้น|รับ|สกิน|หายาก|จาก|กล่อง|สุ่ม|ใน|ร้านค้า|ของ|เกม");
+        NewsItem(page, -345f, "ประกาศเรื่องความปลอดภัย", "Nova World <b>จะ|ไม่|ขอ|รหัสผ่าน</b>|ของคุณ|ผ่าน|ข้อความ|หรือ|ลิงก์|ใด ๆ ทั้งสิ้น และ|ไม่|ควร|แบ่ง|ปัน|บัญชี|ให้|ใคร");
 
         Bind(so, "officialSitePanel", overlay.gameObject);
     }
