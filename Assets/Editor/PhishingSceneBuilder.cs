@@ -32,6 +32,8 @@ static class PhishingSceneBuilder
         BuildFakeSite(canvas, controller, so);
         BuildOutcome(canvas, controller, so);
         BuildReflection(canvas, controller, so);
+        BuildBreach(canvas, controller, so);
+        BuildRecovery(canvas, controller, so);
         so.ApplyModifiedPropertiesWithoutUndo();
 
         SaveScene(scene, ScenePath, "Assets/Scenes/ProfileSetup.unity");
@@ -213,6 +215,75 @@ static class PhishingSceneBuilder
         Bind(so, "outcomeBody", Label("Body", card, "", 30, DarkText, FontStyle.Normal, new Vector2(0f, 0f), new Vector2(840f, 460f), TextAnchor.UpperLeft));
         Bind(so, "outcomeContinue", MakeButton("ContinueButton", card, "ย้อนดูเหตุการณ์", new Vector2(0f, -285f), new Vector2(460f, 84f), Brand, Color.white, controller.ShowReflection).gameObject);
         Bind(so, "outcomePanel", overlay.gameObject);
+    }
+
+    /// <summary>Stage 2: the official recovery page, where the new password is set.</summary>
+    static void BuildRecovery(Transform canvas, PhishingController controller, SerializedObject so)
+    {
+        var overlay = Overlay("RecoverPanel", canvas);
+        var page = Box("Browser", overlay, new Vector2(0f, -20f), new Vector2(1300f, 880f), Card);
+        var bar = Box("AddressBar", page, new Vector2(0f, 385f), new Vector2(1260f, 70f), Secondary);
+        Label("Url", bar, "<color=#28A86B><b>ปลอดภัย</b></color>   https://novaworld.com/recover", 26, DarkText, FontStyle.Normal, new Vector2(-120f, 0f), new Vector2(980f, 60f), TextAnchor.MiddleLeft);
+        MakeButton("CloseButton", bar, "ปิดแท็บ", new Vector2(540f, 0f), new Vector2(160f, 52f), Card, DarkText, controller.CloseRecovery, 24);
+
+        var banner = Box("Banner", page, new Vector2(0f, 255f), new Vector2(1260f, 170f), Brand);
+        Label("Logo", banner, "NOVA WORLD", 64, Color.white, FontStyle.Bold, new Vector2(0f, 20f), new Vector2(1200f, 80f));
+        Label("Tagline", banner, "กู้คืนบัญชี", 28, Gold, FontStyle.Bold, new Vector2(0f, -45f), new Vector2(1200f, 40f));
+
+        Label("Heading", page, "ตั้ง|รหัสผ่าน|ใหม่|ให้|บัญชี|ของคุณ", 40, DarkText, FontStyle.Bold, new Vector2(0f, 100f), new Vector2(1200f, 56f));
+        Label("Tips", page, "•  ใช้|รหัสผ่าน|ที่|ไม่|ซ้ำ|กับ|เกม|หรือ|เว็บ|อื่น\n•  ยาว|พอ และ|ไม่|ใช้|วัน|เกิด|หรือ|ชื่อ|ของ|ตัวเอง\n•  Nova World จะ|ไม่|ขอ|รหัสผ่าน|ผ่าน|แชต", 26, MutedText, FontStyle.Normal, new Vector2(0f, -50f), new Vector2(900f, 150f), TextAnchor.UpperLeft);
+        Bind(so, "recoverSetPassword", MakeButton("SetPasswordButton", page, "ตั้ง|รหัสผ่าน|ใหม่", new Vector2(0f, -230f), new Vector2(600f, 84f), Brand, Color.white, controller.SetNewPassword));
+        Bind(so, "recoverStatus", Label("Status", page, "", 26, MutedText, FontStyle.Normal, new Vector2(0f, -320f), new Vector2(1200f, 50f)));
+        Bind(so, "recoverPanel", overlay.gameObject);
+    }
+
+    /// <summary>Stage 2: the live aftermath. Skins vanish, the scam spreads to friends, and the player recovers in order.</summary>
+    static void BuildBreach(Transform canvas, PhishingController controller, SerializedObject so)
+    {
+        var overlay = Overlay("BreachPanel", canvas);
+        var card = Box("Card", overlay, new Vector2(0f, -10f), new Vector2(1760f, 960f), Card);
+        Label("Title", card, "บัญชี|ของคุณ|ถูก|ยึด!", 50, Error, FontStyle.Bold, new Vector2(0f, 415f), new Vector2(1600f, 66f));
+        Label("Subtitle", card, "ทุก|วินาที|มี|ผล — เลือก|ว่า|จะ|ทำ|อะไร|ก่อน", 26, MutedText, FontStyle.Normal, new Vector2(0f, 360f), new Vector2(1600f, 40f));
+
+        // Left: what is being lost.
+        Label("SkinsLabel", card, "สกิน|ของคุณ", 28, Brand, FontStyle.Bold, new Vector2(-590f, 285f), new Vector2(480f, 40f));
+        var skins = new Object[3];
+        Color[] skinColors = { new Color(0.95f, 0.45f, 0.35f), Accent, new Color(0.55f, 0.85f, 0.4f) };
+        string[] skinNames = { "Fire Fox", "Ice Ninja", "Leaf Mage" };
+        for (int i = 0; i < 3; i++)
+        {
+            var skin = Box("Skin" + i, card, new Vector2(-725f + i * 135f, 195f), new Vector2(120f, 110f), skinColors[i]);
+            Label("Name", skin, skinNames[i], 18, Color.white, FontStyle.Bold, new Vector2(0f, -32f), new Vector2(116f, 30f));
+            Circle("Gem", skin, new Vector2(0f, 14f), 46f, new Color(1f, 1f, 1f, 0.5f));
+            skins[i] = skin.gameObject;
+        }
+        BindArray(so, "breachSkins", skins);
+
+        var hit = Box("FriendsBox", card, new Vector2(-590f, 40f), new Vector2(440f, 150f), new Color(1f, 0.92f, 0.93f));
+        Label("Caption", hit, "เพื่อน|ที่|ได้|รับ|ลิงก์|หลอก", 24, MutedText, FontStyle.Bold, new Vector2(0f, 42f), new Vector2(400f, 36f));
+        Bind(so, "breachFriends", Label("Count", hit, "0 / 8 คน", 54, Error, FontStyle.Bold, new Vector2(0f, -22f), new Vector2(400f, 80f)));
+        Bind(so, "breachStatus", Label("Status", card, "", 24, DarkText, FontStyle.Normal, new Vector2(-590f, -150f), new Vector2(440f, 130f), TextAnchor.UpperLeft));
+
+        // Middle: the live feed, and the trap that shows up in it.
+        Label("FeedLabel", card, "แชต|ที่|ถูก|ส่ง|ในนาม|คุณ", 28, Brand, FontStyle.Bold, new Vector2(20f, 285f), new Vector2(560f, 40f));
+        var feedBox = Box("FeedBox", card, new Vector2(20f, 60f), new Vector2(560f, 390f), Secondary);
+        feedBox.gameObject.AddComponent<RectMask2D>(); // older lines scroll off the top instead of spilling out
+        Bind(so, "breachFeed", Label("Feed", feedBox, "", 22, DarkText, FontStyle.Normal, Vector2.zero, new Vector2(520f, 370f), TextAnchor.LowerLeft));
+
+        var trap = Box("Trap", card, new Vector2(20f, -255f), new Vector2(560f, 230f), new Color(1f, 0.96f, 0.85f));
+        Bind(so, "trapText", Label("Text", trap, "", 22, DarkText, FontStyle.Normal, new Vector2(0f, 45f), new Vector2(520f, 130f), TextAnchor.UpperLeft));
+        MakeButton("PayButton", trap, "จ่าย ฿100", new Vector2(-135f, -75f), new Vector2(250f, 56f), Brand, Color.white, controller.PayTrap, 24);
+        MakeButton("IgnoreButton", trap, "ไม่|สนใจ", new Vector2(135f, -75f), new Vector2(250f, 56f), Brand, Color.white, controller.IgnoreTrap, 24);
+        Bind(so, "trapRoot", trap.gameObject);
+
+        // Right: what the player can do. All one colour; the order is the player's call.
+        Label("ActionsLabel", card, "ทำ|อะไร|ดี?", 28, Brand, FontStyle.Bold, new Vector2(620f, 285f), new Vector2(440f, 40f));
+        var actions = new Object[4];
+        for (int i = 0; i < 4; i++)
+            actions[i] = MakeButton("Act" + i, card, "", new Vector2(620f, 200f - i * 100f), new Vector2(440f, 80f), Brand, Color.white, null, 26);
+        BindArray(so, "breachButtons", actions);
+        Bind(so, "breachDone", MakeButton("DoneButton", card, "ดู|ผลลัพธ์", new Vector2(620f, -290f), new Vector2(440f, 84f), Success, Color.white, controller.FinishAftermath));
+        Bind(so, "breachPanel", overlay.gameObject);
     }
 
     static void BuildReflection(Transform canvas, PhishingController controller, SerializedObject so)

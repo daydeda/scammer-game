@@ -44,7 +44,33 @@ public class NovaWorldDirector : MonoBehaviour
 
         yield return new WaitForSeconds(1.2f);
         yield return hud.Notice("ข้อความ|ใหม่", "จาก NovaW0rld_Event\n“รับ|สกิน Legendary ฟรี!”", "เปิด|อ่าน");
+        yield return PlayInbox(hud);
 
+        // The story stops here for now. Mint stays available so the player always has a next step:
+        // replay the inbox (different choices lead elsewhere, e.g. the stolen-account aftermath) or leave.
+        yield return hud.Choose("", "จบ|บท|ที่ 2 บท|ต่อ|ไป (พบ ZeroX) กำลัง|สร้าง|อยู่", "เดิน|เล่น|ต่อ", "กลับ|เมนู|หลัก");
+        bool leave = hud.LastChoice == 1;
+        while (!leave)
+        {
+            hud.SetObjective("เดิน|เล่น|ได้|ตาม|สบาย หรือ|คุย|กับ|มิ้นท์|เพื่อ|เล่น|บท|ที่ 2 ซ้ำ");
+            yield return mint.WaitForUse();
+            hud.SetObjective(null);
+            Face(mintBody, player.transform.position);
+
+            yield return hud.Say("มิ้นท์", "บาง|คน|ใน|ห้อง|โดน|ขโมย|บัญชี|ไป|แล้ว ต้อง|รีบ|กู้|คืน|กัน|วุ่น|เลย");
+            yield return hud.Choose("มิ้นท์", "อยาก|ลอง|เปิด|กล่อง|ข้อความ|อีก|รอบ|ไหม? ลอง|เลือก|ต่าง|จาก|เดิม ผล|ก็|จะ|ต่าง|ไป",
+                "เปิด|กล่อง|ข้อความ|อีก|รอบ", "กลับ|เมนู|หลัก", "ไว้|ก่อน");
+            leave = hud.LastChoice == 1;
+            if (hud.LastChoice == 0) yield return PlayInbox(hud);
+        }
+
+        yield return hud.FadeTo(1f, 0.8f);
+        SceneManager.LoadScene(menuSceneName);
+    }
+
+    /// <summary>Opens Chapter 2's inbox over the world, waits for it to close, then lets the friends react.</summary>
+    IEnumerator PlayInbox(Hud hud)
+    {
         bool closed = false;
         AppScreen.Open(phishingSceneName, () => closed = true);
         yield return new WaitUntil(() => closed);
@@ -53,8 +79,14 @@ public class NovaWorldDirector : MonoBehaviour
         int result = GameSession.Decisions.Where(d => d.chapter == 2).Sum(d => d.change);
         if (GameSession.AccountStolen)
         {
-            yield return hud.Say("ภูมิ", "เฮ้ย เมื่อ|กี้|บัญชี|เธอ|ส่ง|ลิงก์|แปลก ๆ มา|หา|เรา|ด้วย");
-            yield return hud.Say("มิ้นท์", "รีบ|เปลี่ยน|รหัส|ผ่าน|นะ แล้ว|บอก|ทุก|คน|ว่า|อย่า|กด|ลิงก์|นั้น");
+            if (GameSession.ScamSpreadTo > 0)
+                yield return hud.Say("ภูมิ", "เฮ้ย เมื่อ|กี้|บัญชี|เธอ|ส่ง|ลิงก์|แปลก ๆ มา|หา|เรา|ด้วย");
+            if (GameSession.WarnedFriends)
+                yield return hud.Say("มิ้นท์", "ดี|ที่|รีบ|บอก|ทุก|คน|นะ ฉัน|เลย|ไม่|กด|ลิงก์|นั้น");
+            else if (GameSession.ScamSpreadTo > 0)
+                yield return hud.Say("มิ้นท์", "ฉัน|เกือบ|กด|แล้ว นึก|ว่า|เธอ|ส่ง|มา|เอง|จริง ๆ");
+            else
+                yield return hud.Say("มิ้นท์", "กู้|บัญชี|คืน|ทัน|เลย|นะ ยัง|ไม่|มี|ใคร|ได้|ลิงก์|นั้น");
         }
         else if (result > 0)
         {
@@ -63,17 +95,6 @@ public class NovaWorldDirector : MonoBehaviour
         else
         {
             yield return hud.Say("ภูมิ", "ฉัน|ก็|ได้|ข้อความ|นั้น เกือบ|กด|แล้ว…");
-        }
-
-        yield return hud.Choose("", "จบ|บท|ที่ 2 บท|ต่อ|ไป (พบ ZeroX) กำลัง|สร้าง|อยู่", "เดิน|เล่น|ต่อ", "กลับ|เมนู|หลัก");
-        if (hud.LastChoice == 1)
-        {
-            yield return hud.FadeTo(1f, 0.8f);
-            SceneManager.LoadScene(menuSceneName);
-        }
-        else
-        {
-            hud.SetObjective("เดิน|เล่น|ใน Nova World ได้|ตาม|สบาย");
         }
     }
 
