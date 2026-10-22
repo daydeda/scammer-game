@@ -2,7 +2,7 @@
 
 _Last updated: 2026-10-23_
 
-The local project notes file has the project overview, the storyboard, the architecture and the rules for Thai text. It is deliberately **not in git**, so it will not be on a fresh clone; copy it across by hand if you need it. This file covers what is done, what is left, and how to pick up the work.
+The project notes file `CLAUDE.md` has the project overview, the storyboard, the architecture and the rules for Thai text. It is tracked in git and on `origin`, so a fresh clone has it. This file covers what is done, what is left, and how to pick up the work.
 
 ## Direction
 
@@ -116,7 +116,7 @@ Each needs its 3D scene (or a part of one) with a director, plus any 2D screens 
 
 Data `GameSession` still needs: DM disclosures (4), the photo and whether it showed the school (5), the reply style in 8, and a spending total (11–12).
 
-After Chapter 2 is finished, the plan from before this session still stands: **Scene 3, meet ZeroX in Nova World.** He's already standing in the plaza; after the phishing chapter he helps the player with a simple in-game task and chats in a friendly, normal way, clearly non-villainous. It leads into Scene 4 (moving to Discord), which needs a new 2D Discord-style screen. Check the plan with the user first (see "Working with the user" in the local project notes).
+After Chapter 2 is finished, the plan from before this session still stands: **Scene 3, meet ZeroX in Nova World.** He's already standing in the plaza; after the phishing chapter he helps the player with a simple in-game task and chats in a friendly, normal way, clearly non-villainous. It leads into Scene 4 (moving to Discord), which needs a new 2D Discord-style screen. Check the plan with the user first (see "Working with the user" in `CLAUDE.md`).
 
 ## Working notes
 
@@ -132,8 +132,8 @@ After Chapter 2 is finished, the plan from before this session still stands: **S
    - **PC:** WASD to walk, Shift to run, drag the mouse to turn the camera, scroll to zoom, E to use or advance.
    - **Touch:** joystick bottom-left, drag the screen to turn, tap the purple prompt or the dialogue box.
 3. In the inbox: click a message in the list, use up to two tools, pick an action; when all six are handled, "ดูผลลัพธ์" appears.
-4. For playtesting through Unity MCP, see "Unity MCP gotchas" in the local project notes, especially stepping Play mode with `EditorApplication.Step()`.
+4. For playtesting through Unity MCP, see "Unity MCP gotchas" in `CLAUDE.md`, especially stepping Play mode with `EditorApplication.Step()`.
 
 ## Git
 
-The work is committed to `main` and pushed to the private GitHub repo `origin`. The local project notes file is deliberately kept out of git.
+The work is committed to `main` and pushed to the private GitHub repo `origin`, including `CLAUDE.md`.
