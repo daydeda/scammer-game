@@ -32,6 +32,18 @@ public static class GameSession
     /// <summary>Chapter 2 aftermath: the player warned their friends not to click the link.</summary>
     public static bool WarnedFriends { get; set; }
 
+    /// <summary>Chapter 3: baht taken from the player's savings by the fake delivery-fee page (0 if none).</summary>
+    public static int ScamMoneyLost { get; set; }
+
+    /// <summary>Chapter 3: the player told a parent what happened (asked Mom, or told her during the aftermath).</summary>
+    public static bool ToldParent { get; set; }
+
+    /// <summary>
+    /// Set before loading a 3D scene that has more than one chapter in it (e.g. 3 = the bedroom on the evening of
+    /// Chapter 3). 0 means start the scene from its beginning. The scene's director clears it once read.
+    /// </summary>
+    public static int ResumeChapter { get; set; }
+
     public static List<Decision> Decisions { get; } = new List<Decision>();
 
     public static void Record(int chapter, ProfileAxis axis, int change, string note)

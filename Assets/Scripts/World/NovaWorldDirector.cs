@@ -8,6 +8,7 @@ using UnityEngine.UI;
 /// Inside Nova World as an avatar: meet Mint and ภูมิ at the fountain, then the "free skin" message arrives
 /// (Chapter 2's phishing screen opens over the game). Friends react to what the player did.
 /// The name tag above the avatar shows the real name if the player made it public in Chapter 1.
+/// Afterwards the player can go home: the bedroom opens on the evening of Chapter 3.
 /// </summary>
 public class NovaWorldDirector : MonoBehaviour
 {
@@ -20,6 +21,8 @@ public class NovaWorldDirector : MonoBehaviour
     [SerializeField] Transform phumBody;
     [SerializeField] string phishingSceneName = "Phishing";
     [SerializeField] string menuSceneName = "MainMenu";
+    [Tooltip("Chapter 3 happens back in the bedroom the same evening.")]
+    [SerializeField] string bedroomSceneName = "Bedroom";
 
     IEnumerator Start()
     {
@@ -46,26 +49,36 @@ public class NovaWorldDirector : MonoBehaviour
         yield return hud.Notice("ข้อความ|ใหม่", "จาก NovaW0rld_Event\n“รับ|สกิน Legendary ฟรี!”", "เปิด|อ่าน");
         yield return PlayInbox(hud);
 
-        // The story stops here for now. Mint stays available so the player always has a next step:
-        // replay the inbox (different choices lead elsewhere, e.g. the stolen-account aftermath) or leave.
-        yield return hud.Choose("", "จบ|บท|ที่ 2 บท|ต่อ|ไป (พบ ZeroX) กำลัง|สร้าง|อยู่", "เดิน|เล่น|ต่อ", "กลับ|เมนู|หลัก");
-        bool leave = hud.LastChoice == 1;
-        while (!leave)
+        // Chapter 3 happens at home the same evening. Mint stays available so the player always has a next step:
+        // replay the inbox (different choices lead elsewhere, e.g. the stolen-account aftermath), go on, or leave.
+        yield return hud.Choose("", "จบบทที่ 2 · ออกจากเกมแล้วกลับบ้านไหม? (บทที่ 3: พัสดุของใคร?)",
+            "ไปบทที่ 3", "เดินเล่นต่อ", "กลับเมนูหลัก");
+        string next = hud.LastChoice == 0 ? bedroomSceneName : hud.LastChoice == 2 ? menuSceneName : null;
+        while (next == null)
         {
-            hud.SetObjective("เดิน|เล่น|ได้|ตาม|สบาย หรือ|คุย|กับ|มิ้นท์|เพื่อ|เล่น|บท|ที่ 2 ซ้ำ");
+            hud.SetObjective("เดินเล่นได้ตามสบาย หรือคุยกับมิ้นท์เพื่อเล่นบทที่ 2 ซ้ำหรือไปบทที่ 3");
             yield return mint.WaitForUse();
             hud.SetObjective(null);
             Face(mintBody, player.transform.position);
 
             yield return hud.Say("มิ้นท์", "บาง|คน|ใน|ห้อง|โดน|ขโมย|บัญชี|ไป|แล้ว ต้อง|รีบ|กู้|คืน|กัน|วุ่น|เลย");
             yield return hud.Choose("มิ้นท์", "อยาก|ลอง|เปิด|กล่อง|ข้อความ|อีก|รอบ|ไหม? ลอง|เลือก|ต่าง|จาก|เดิม ผล|ก็|จะ|ต่าง|ไป",
-                "เปิด|กล่อง|ข้อความ|อีก|รอบ", "กลับ|เมนู|หลัก", "ไว้|ก่อน");
-            leave = hud.LastChoice == 1;
+                "เปิด|กล่อง|ข้อความ|อีก|รอบ", "ไปบทที่ 3", "กลับ|เมนู|หลัก", "ไว้|ก่อน");
             if (hud.LastChoice == 0) yield return PlayInbox(hud);
+            else if (hud.LastChoice == 1) next = bedroomSceneName;
+            else if (hud.LastChoice == 2) next = menuSceneName;
         }
 
-        yield return hud.FadeTo(1f, 0.8f);
-        SceneManager.LoadScene(menuSceneName);
+        if (next == bedroomSceneName)
+        {
+            GameSession.ResumeChapter = BedroomDirector.ParcelChapter;
+            yield return hud.FadeTo(1f, 1f, "ค่ำวันนั้น ที่บ้าน…");
+        }
+        else
+        {
+            yield return hud.FadeTo(1f, 0.8f);
+        }
+        SceneManager.LoadScene(next);
     }
 
     /// <summary>Opens Chapter 2's inbox over the world, waits for it to close, then lets the friends react.</summary>

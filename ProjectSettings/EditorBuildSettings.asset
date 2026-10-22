@@ -21,6 +21,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Phishing.unity
     guid: e93dba6af133849508924e67c71b2e55
   - enabled: 1
+    path: Assets/Scenes/Parcel.unity
+    guid: bbb031fb86ed3f9429d87db84b48ffba
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
