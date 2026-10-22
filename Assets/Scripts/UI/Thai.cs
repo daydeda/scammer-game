@@ -133,6 +133,9 @@ public static class Thai
                 int stop = at + len;
                 if (stop < end && !IsClusterBoundary(s, stop)) continue;
                 if (unknown[k + len] == int.MaxValue || !ThaiWords.Contains(s.Substring(at, len))) continue;
+                // A known word followed by unknown letters that can't start a syllable (รอ|งเท้า, ขอ|งบ|ริษัท)
+                // means the split is wrong: keep the letters together instead.
+                if (k + len < n && !isWord[k + len] && !LooksLikeSyllableStart(s, stop)) continue;
                 Consider(k, k + len, unknown[k + len], pieces[k + len] + 1, true);
             }
 
@@ -161,6 +164,19 @@ public static class Thai
             next[k] = stop;
             isWord[k] = word;
         }
+    }
+
+    /// <summary>
+    /// A cautious guess that a syllable starts at <paramref name="i"/>: a leading vowel, or a consonant with a vowel
+    /// or tone mark right after it. Used only to decide whether unknown letters may be split off from a known word,
+    /// so saying "no" just keeps them together.
+    /// </summary>
+    static bool LooksLikeSyllableStart(string s, int i)
+    {
+        if (IsLeadingVowel(s[i])) return true;
+        if (!IsConsonant(s[i]) || i + 1 >= s.Length) return false;
+        char next = s[i + 1];
+        return IsUpperVowel(next) || IsLowerVowel(next) || IsToneMark(next) || next == 'ะ' || next == 'า' || next == 'ำ';
     }
 
     /// <summary>Marks drawn above or below the previous character; a line must never start with one.</summary>

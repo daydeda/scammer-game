@@ -21,7 +21,7 @@ The user does not want chapters that are "read, press a button, press next". Eve
 
 ## Done (playable start to finish)
 
-MainMenu → **Bedroom** → (ProfileSetup on the computer) → **NovaWorld** → (Phishing inbox over the game; if the account is stolen, the live aftermath) → friends react → choose "keep walking" or "main menu" → in free roam, Mint (marked) offers to replay the inbox or go to the main menu.
+MainMenu → **Bedroom** → (ProfileSetup on the computer) → **NovaWorld** → (Phishing inbox over the game; if the account is stolen, the live aftermath) → friends react → choose **"ไปบทที่ 3"**, "keep walking" or "main menu" (in free roam, Mint offers replay / Chapter 3 / menu) → **Bedroom, same evening** → the phone buzzes → (Chapter 3 Parcel screen on the phone; if paid, the live drain) → Mom reacts by phone → replay / walk around / main menu.
 
 | Part | What it does |
 |---|---|
@@ -70,6 +70,18 @@ Only happens when the account is stolen (typing the password on the fake login p
 
 **Not verified:** real mouse/keyboard/touch on the new buttons; how the timings feel to a real player (5 s / 3.2 s / 13 s are guesses); small Thai marks in screenshots (since fixed: see "Thai text rendering fix"); the Thai copy with a native speaker; the sound levels of the new pings.
 
+## Chapter 3: "พัสดุของใคร?" fake delivery-fee SMS (done 2026-10-23)
+
+Added on top of the storyboard (it's real life, at home the same evening), so the storyboard's ZeroX scenes now start at Chapter 4. Files: `Assets/Scripts/UI/ParcelController.cs`, `Assets/Editor/ParcelSceneBuilder.cs` (Tools → Cyberbullying Game → Build Parcel Scene), the generated `Assets/Scenes/Parcel.unity`, plus the progression in `BedroomDirector` (evening branch) and `NovaWorldDirector` (end choice), and `GameSession.ScamMoneyLost` / `ToldParent` / `ResumeChapter`.
+
+- **Defaults chosen (change freely):** title "บทที่ 3 · พัสดุของใคร?"; 2 stages like Chapter 2 + reflection with a 4-line lesson; the courier is the made-up **SongWai (ส่งไว Express)** rather than Kerry or Thai Post, so the game doesn't imitate a real company (the fake uses `songwai-th.delivery-fee.com` and "S0NGWAI"); 4 messages instead of 6.
+- **Stage 1 (inbox):** fake "pay 15 baht" SMS from a mobile number (greets the player by real name if Chapter 1 made it public, and the sender tool says how it knew) · fake "customs tax, add our LINE" SMS · the real SONGWAI SMS · Mom's LINE ("I ordered shoes, shipping is paid"). Tools: sender / link destination / the courier's own app (2 uses each). Acts reuse Chapter 2's kinds; "ask Mom" is the one new kind (+1 Spending Control, her answer appears in the clue box).
+- **Fake page:** confirm name/address/phone (−1 Privacy, consequence: later calls know your name and address) → card + OTP for "15 baht"; the OTP SMS banner says **1,990 baht** (the key red flag). Closing the tab at any point escapes (−1 Account Security for opening the link).
+- **Stage 2 (only if paid):** savings 3,250 → charges every 4.5 s until the card is frozen. "Call the bank" asks *which number*: the one on the fake page (scammers, another charge, −1) or the one on the card / in the bank app (freezes the card, +1, unlocks "ดูผลลัพธ์"). Also: tell a parent, keep evidence (screenshots), call 1441 (+1 each); a fake "bank" call asks for the OTP (−1, another charge). Outcome lists money lost, whether Mom knows, evidence/1441 status, and that lost money may not come back right away. No pass/fail.
+- **Verified in Play mode (driven from code):** standalone drained path end to end (screens: inbox, address step, pay step with OTP banner, drain with trap, call panel, frozen state, outcome, reflection); safe path (reported, +2 Account Security, +1 Spending); leaked path with a false report of the real courier; and the full progression NovaWorld → "ไปบทที่ 3" → Bedroom evening (no character picker) → phone → Parcel → Mom's reaction → end choice → MainMenu. Compiles with no errors or warnings.
+- **Not verified:** real mouse/touch; timing feel (4.5 s per charge drains the savings in about 15 s); the hotline numbers (1441; the in-game bank numbers are made up) should be confirmed by a teacher; Thai copy review by a native speaker.
+- The Thai word list gained the chapter's vocabulary, and `Thai.FindLineBreaks` no longer splits an unknown word off a short known one (it had been splitting รองเท้า as รอ|งเท้า). All game strings: 0 mid-word cuts.
+
 ## Next step: Chapter 2, stage 3 (approved design)
 
 ### Stage 3: case review and tuning
@@ -117,7 +129,7 @@ Not checked: on a real phone, Bedroom/ProfileSetup screens visually (covered onl
 | 4–5, ZeroX | Normal-feeling chat with typing indicators; red flags appear gradually, not announced |
 | General | Ambient realism: the phone buzzes at random moments, time passes in the bedroom, strangers in Nova World act on what the player disclosed earlier |
 
-## Story scenes still to build (3–14), now in 3D
+## Story scenes still to build (storyboard 3–14, now Chapters 4+), in 3D
 
 Each needs its 3D scene (or a part of one) with a director, plus any 2D screens (DMs, Discord).
 
@@ -158,4 +170,4 @@ After Chapter 2 is finished, the plan from before this session still stands: **S
 
 ## Git
 
-Earlier work is committed to `main` and pushed to the private GitHub repo `origin`, including `CLAUDE.md`. The Chapter 2 stage 2 + free-roam work is on the local branch `chapter2-stage2` (not pushed, not merged). Unity-touched settings files (`ProjectSettings/*`, `Packages/*`, URP global settings) and `.vscode/` were left uncommitted on purpose.
+Earlier work is committed to `main` and pushed to the private GitHub repo `origin`, including `CLAUDE.md`. Local branches, not pushed or merged, each on top of the previous: `chapter2-stage2` (Chapter 2 stage 2 + free roam) → `thai-text-fix` (Thai wrapping and tone marks) → `chapter3-parcel` (Chapter 3). Unity-touched settings files (`ProjectSettings/*`, `Packages/*`, URP global settings) and `.vscode/` were left uncommitted on purpose.

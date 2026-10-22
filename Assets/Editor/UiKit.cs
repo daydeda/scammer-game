@@ -273,6 +273,14 @@ static class UiKit
         so.FindProperty(field).objectReferenceValue = value;
     }
 
+    public static void BindArray(SerializedObject so, string field, Object[] values)
+    {
+        var property = so.FindProperty(field);
+        property.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+    }
+
     /// <summary>Bold uses the real Kanit Bold face rather than Unity's synthesised bold.</summary>
     static void Style(Text text, string content, int fontSize, Color color, FontStyle style, TextAnchor alignment)
     {

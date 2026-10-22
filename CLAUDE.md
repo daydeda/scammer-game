@@ -43,13 +43,16 @@ Chats, DMs, Discord and websites are 2D screens: either HUD panels (phone, dialo
 | Scene file | Status |
 |---|---|
 | `Assets/Scenes/MainMenu.unity` | Thai menu; Start → Bedroom (hand-made, not generated) |
-| `Assets/Scenes/Bedroom.unity` | **3D, generated.** Character picker → Mint's invite on the phone → sit at the computer → ProfileSetup opens on the monitor → "entering Nova World" |
-| `Assets/Scenes/NovaWorld.unity` | **3D, generated.** Plaza: talk to Mint and ภูมิ at the fountain → "new message" → Phishing opens over the game → friends react to the outcome → end-of-content choice. ZeroX stands by a stall (not interactive yet) |
+| `Assets/Scenes/Bedroom.unity` | **3D, generated.** Character picker → Mint's invite on the phone → sit at the computer → ProfileSetup opens on the monitor → "entering Nova World". **Evening of Chapter 3** (when `GameSession.ResumeChapter == 3`): the phone buzzes → Parcel opens on it → Mom reacts by phone → end-of-content choice (replay / walk around / menu) |
+| `Assets/Scenes/NovaWorld.unity` | **3D, generated.** Plaza: talk to Mint and ภูมิ at the fountain → "new message" → Phishing opens over the game → friends react to the outcome → choice: go to Chapter 3 (home, same evening) / keep walking / menu. In free roam Mint offers replay, Chapter 3 or menu. ZeroX stands by a stall (not interactive yet) |
 | `Assets/Scenes/ProfileSetup.unity` | **Scene 1** 2D screen: friend's invite → profile form → "what goes public" confirm. Opened from the bedroom computer; also playable alone |
 | `Assets/Scenes/Phishing.unity` | **Scene 2** 2D screen: "Free Legendary Skin" message → outcome → reflection. Opened from Nova World; alone, Continue → MainMenu |
+| `Assets/Scenes/Parcel.unity` | **Chapter 3** 2D phone screen "พัสดุของใคร?": 4 SMS/LINE messages about a parcel (2 fake, 2 real) → fake delivery-fee page → if paid, the savings drain live until the card is frozen → outcome → reflection with a short what-to-do lesson. Opened from the bedroom phone; alone, Continue → MainMenu |
 | `Assets/Scenes/SampleScene.unity` | Unused template scene |
 
-Build order: MainMenu, Bedroom, NovaWorld, ProfileSetup, Phishing, SampleScene.
+Build order: MainMenu, Bedroom, NovaWorld, ProfileSetup, Phishing, Parcel, SampleScene.
+
+**Chapter numbers vs the storyboard:** Chapters 1–2 are storyboard scenes 1–2. Chapter 3 (the fake parcel SMS, real life) was added on top of the storyboard, so the storyboard's ZeroX scenes start at Chapter 4. `GameSession.Record` uses these chapter numbers.
 
 **Names are flexible.** The storyboard names (Nova World, ZeroX, Nova Squad) are used, but they're placeholders the user doesn't mind changing. Keep them consistent across scenes. The friend who invites the player is **มิ้นท์** (Mint); another classmate is **ภูมิ**.
 
@@ -59,7 +62,7 @@ Use your own recommendations for design and naming. Ask the user's opinion befor
 
 ## Architecture
 
-- `Assets/Scripts/Core/GameSession.cs`: a static store that carries choices between scenes. It holds `Profile`, `AccountStolen`, and a `Decisions` log of `Record(chapter, ProfileAxis, change, note)` entries. These feed the ending's 4-axis Digital Profile (`Score(axis)`, `AxisName(axis)`). Each chapter calls `ForgetChapter(n)` before recording, so a replay doesn't count twice.
+- `Assets/Scripts/Core/GameSession.cs`: a static store that carries choices between scenes. It holds `Profile`, `AccountStolen` (+ `ScamSpreadTo`, `WarnedFriends`), Chapter 3's `ScamMoneyLost` and `ToldParent`, `ResumeChapter` (which part of a multi-chapter 3D scene to start at; the director clears it), and a `Decisions` log of `Record(chapter, ProfileAxis, change, note)` entries. These feed the ending's 4-axis Digital Profile (`Score(axis)`, `AxisName(axis)`). Each chapter calls `ForgetChapter(n)` before recording, so a replay doesn't count twice.
 - `Assets/Scripts/Core/PlayerProfile.cs`: holds Scene 1's choices. `ExposureScore` counts how many of name, age, school and real photo are public (0–4). `SharedDetails()` returns Thai lines.
 - `Assets/Scripts/UI/ProfileSetupController.cs`: Scene 1. Records −1 Privacy for each public detail, or +1 if none are public.
 - `Assets/Scripts/UI/PhishingController.cs`: Scene 2.
@@ -72,6 +75,7 @@ Use your own recommendations for design and naming. Ask the user's opinion befor
   - Then a reflection screen.
   - The countdown loops back to the start on purpose; this is one of the red flags.
   - The password box is tapped, never typed into, so players never enter a real password.
+- `Assets/Scripts/UI/ParcelController.cs`: Chapter 3, built like `PhishingController` (data table `Mails`, 2 tool uses per message, `Act`s, outcome, reflection). Tools: sender / where the link goes / the courier's own app (SongWai, a made-up courier). The fake page has two steps: confirm name, address and phone (−1 Privacy), then a 15-baht fee by card + OTP, where the OTP SMS names the real amount (฿1,990). Paying (−3 Account Security) starts the drain: charges every 4.5 s until "call the bank" with the number on the card (the number on the fake page costs another charge, −1); also tell a parent, keep evidence, call 1441 (+1 each); a fake "bank" call asks for the OTP (−1). Asking Mom first is +1 Spending Control.
 - `Assets/Scripts/UI/ProfilePictureArt.cs`: draws the profile pictures in code at runtime.
 - `Assets/Scripts/World/` (3D runtime):
   - `GameInput`: input actions created in code. WASD/arrows, the gamepad and the touch joystick (an `OnScreenStick` on `<Gamepad>/leftStick`) all feed Move. Shift sprints (on touch, pushing the stick fully runs). E / gamepad A interacts. E, Space or Enter advances dialogue. `Locked` blocks movement while a dialogue or screen is open. `ForceTouchControls` shows the joystick in the editor.
@@ -99,7 +103,7 @@ Use your own recommendations for design and naming. Ask the user's opinion befor
   - Other players: female-d, male-c, female-e, male-b.
 - `Assets/Scripts/UI/Thai.cs` + `ThaiText.cs`: Thai rendering support. See below.
 - `Assets/Editor/UiKit.cs`: shared builder helpers, including colours (Nova World violet theme), canvas setup, `Label`/`MakeButton`/`MakeInput`/`MakeToggle`/`Box`/`Circle`, and `SaveScene(scene, path, afterPath)`, which also inserts the scene into Build Settings.
-- `Assets/Editor/*SceneBuilder.cs`: **generate** the scenes (Bedroom, NovaWorld, ProfileSetup, Phishing). Use **Tools → Cyberbullying Game → Build …** after changing them. Never hand-edit generated scenes.
+- `Assets/Editor/*SceneBuilder.cs`: **generate** the scenes (Bedroom, NovaWorld, ProfileSetup, Phishing, Parcel). `UiKit.BindArray` binds button arrays. Use **Tools → Cyberbullying Game → Build …** after changing them. Never hand-edit generated scenes.
 
 ## Thai text (important)
 

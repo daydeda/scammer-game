@@ -135,14 +135,6 @@ static class PhishingSceneBuilder
         Bind(so, "finishButton", MakeButton("FinishButton", detail, "ดู|ผลลัพธ์", new Vector2(0f, -355f), new Vector2(460f, 56f), Success, Color.white, controller.Finish, 26));
     }
 
-    static void BindArray(SerializedObject so, string field, Object[] values)
-    {
-        var property = so.FindProperty(field);
-        property.arraySize = values.Length;
-        for (int i = 0; i < values.Length; i++)
-            property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-    }
-
     static void BuildOfficialSite(Transform canvas, PhishingController controller, SerializedObject so)
     {
         var overlay = Overlay("OfficialSitePanel", canvas);
