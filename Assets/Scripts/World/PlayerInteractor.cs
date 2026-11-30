@@ -34,11 +34,14 @@ public class PlayerInteractor : MonoBehaviour
         Interactable best = null;
         float bestDistance = float.MaxValue;
         var here = transform.position;
+        // In first person only things in front of the player count, so two nearby objects don't compete.
+        var facing = FirstPersonRig.Instance != null ? FirstPersonRig.Instance.Facing : Vector3.zero;
         foreach (var candidate in Interactable.Active)
         {
             var offset = candidate.transform.position - here;
             offset.y = 0f;
             float distance = offset.magnitude;
+            if (facing != Vector3.zero && distance > 0.8f && Vector3.Dot(facing, offset / distance) < 0.3f) continue;
             if (distance <= candidate.Range && distance < bestDistance)
             {
                 best = candidate;

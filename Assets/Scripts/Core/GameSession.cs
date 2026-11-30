@@ -4,6 +4,7 @@ using System.Collections.Generic;
 public enum ProfileAxis { AccountSecurity, Privacy, OnlineInteraction, SpendingControl }
 
 /// <summary>One choice that moved a Digital Profile axis, kept so the ending can show why.</summary>
+[System.Serializable]
 public class Decision
 {
     public int chapter;
@@ -15,7 +16,7 @@ public class Decision
 /// <summary>
 /// Carries the player's choices between scenes so later chapters can turn them into consequences.
 /// </summary>
-public static class GameSession
+public static partial class GameSession
 {
     /// <summary>Set when the player posts their profile; null before that.</summary>
     public static PlayerProfile Profile { get; set; }

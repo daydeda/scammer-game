@@ -65,6 +65,7 @@ public class Hud : MonoBehaviour
     {
         Instance = this;
         foreach (var panel in new[] { dialogueRoot, phoneRoot, noticeRoot, pickerRoot, promptRoot }) panel.SetActive(false);
+        StyleObjective();
         SetObjective(null);
         AppScreen.OpenChanged += OnAppScreen;
     }
@@ -84,10 +85,64 @@ public class Hud : MonoBehaviour
         if (GameInput.AdvancePressed) advanced = true;
     }
 
+    RectTransform objectiveRect;
+    Image objectiveBg;
+    Coroutine objectivePop;
+
+    /// <summary>Restyles the top-left goal so it can't be missed: a warm yellow card with a "เป้าหมาย" tag that pulses.</summary>
+    void StyleObjective()
+    {
+        objectiveRect = (RectTransform)objectiveRoot.transform;
+        objectiveBg = objectiveRoot.GetComponent<Image>();
+        objectiveRect.sizeDelta = new Vector2(780f, 112f);
+        objectiveRect.anchoredPosition = new Vector2(420f, -88f);
+        objectiveBg.color = Look.Hex("FFE9A8");
+        var edge = objectiveRoot.AddComponent<Outline>();
+        edge.effectColor = Look.Hex("E0A100");
+        edge.effectDistance = new Vector2(4f, -4f);
+        var tag = Look.Box("Tag", objectiveRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -10f), new Vector2(150f, 34f), Look.Hex("E0A100"), 17f);
+        Look.Write(Look.Fill("Label", tag.transform), "เป้าหมาย", Look.KanitBold, 21, Color.white, TextAnchor.MiddleCenter);
+        var rt = (RectTransform)objectiveText.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = new Vector2(22f, 8f);
+        rt.sizeDelta = new Vector2(736f, 62f);
+        objectiveText.fontSize = 38;
+        objectiveText.fontStyle = FontStyle.Bold;
+        objectiveText.color = Look.Hex("3A2A00");
+        objectiveText.alignment = TextAnchor.MiddleLeft;
+    }
+
     public void SetObjective(string text)
     {
-        objectiveRoot.SetActive(!string.IsNullOrEmpty(text));
-        if (!string.IsNullOrEmpty(text)) objectiveText.text = text;
+        bool show = !string.IsNullOrEmpty(text);
+        objectiveRoot.SetActive(show);
+        if (!show) return;
+        objectiveText.text = text;
+        if (objectivePop != null) StopCoroutine(objectivePop);
+        objectivePop = StartCoroutine(PopObjective());
+    }
+
+    // Slides in with a bounce, then breathes gently so the eye keeps finding it.
+    IEnumerator PopObjective()
+    {
+        var rest = new Vector2(420f, -88f);
+        for (float t = 0f; t < 0.4f; t += Time.unscaledDeltaTime)
+        {
+            float k = t / 0.4f;
+            float bounce = 1f + 0.12f * Mathf.Sin(k * Mathf.PI) * (1f - k);
+            objectiveRect.anchoredPosition = rest + new Vector2(-600f * (1f - Mathf.SmoothStep(0f, 1f, k)), 0f);
+            objectiveRect.localScale = Vector3.one * bounce;
+            yield return null;
+        }
+        objectiveRect.anchoredPosition = rest;
+        while (true)
+        {
+            float pulse = Mathf.PingPong(Time.unscaledTime * 0.9f, 1f);
+            objectiveRect.localScale = Vector3.one * (1f + 0.03f * pulse);
+            objectiveBg.color = Color.Lerp(Look.Hex("FFE9A8"), Look.Hex("FFD54F"), pulse);
+            yield return null;
+        }
     }
 
     public void ShowPrompt(string text)
@@ -119,9 +174,34 @@ public class Hud : MonoBehaviour
     {
         GameInput.Locked = true;
         ShowDialogue(speaker, line, 0);
-        yield return WaitForAdvance();
+        dialogueNextHint.SetActive(Pace.Manual);
+        var bar = TimeBar();
+        bar.gameObject.SetActive(!Pace.Manual);
+        // Skip a frame so the key press that opened this doesn't also close it.
+        yield return null;
+        advanced = false;
+        yield return Pace.Wait(line, () => advanced, left => bar.anchorMax = new Vector2(left, 1f));
+        advanced = false;
         dialogueRoot.SetActive(false);
         Unlock();
+    }
+
+    RectTransform timeBar;
+
+    /// <summary>A thin bar along the bottom of the dialogue box that drains while the line is up.</summary>
+    RectTransform TimeBar()
+    {
+        if (timeBar != null) return timeBar;
+        var track = Look.Node("TimeTrack", dialogueRoot.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(0f, 5f));
+        track.anchorMin = new Vector2(0.04f, 0f);
+        track.anchorMax = new Vector2(0.96f, 0f);
+        track.sizeDelta = new Vector2(0f, 5f);
+        Look.Paint(Look.Fill("Track", track), new Color(1f, 1f, 1f, 0.12f)).raycastTarget = false;
+        var fill = Look.Paint(Look.Fill("Fill", track), new Color(1f, 1f, 1f, 0.55f));
+        fill.raycastTarget = false;
+        timeBar = fill.rectTransform;
+        timeBar.pivot = new Vector2(0f, 0.5f);
+        return timeBar;
     }
 
     /// <summary>Shows a line with up to four answers; the picked index ends up in <see cref="LastChoice"/>.</summary>

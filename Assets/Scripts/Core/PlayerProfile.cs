@@ -21,8 +21,8 @@ public class PlayerProfile
 
     public bool SharesRealPhoto => photo == ProfilePhoto.RealPhoto;
 
-    public string DisplayName =>
-        shareFullName && !string.IsNullOrEmpty(fullName) ? fullName : "@" + handle;
+    /// <summary>The name shown over the avatar: what the player typed (real or not), else the handle.</summary>
+    public string DisplayName => !string.IsNullOrEmpty(fullName) ? fullName : "@" + handle;
 
     /// <summary>How many personal details are visible to strangers (0-4).</summary>
     public int ExposureScore =>

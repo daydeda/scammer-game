@@ -17,8 +17,8 @@ static class UiKit
 {
     const string RoundedSpritePath = "Assets/Art/UI/RoundedRect.png";
     const string CircleSpritePath = "Assets/Art/UI/Circle.png";
-    const string RegularFontPath = "Assets/Fonts/Kanit-Regular.ttf";
-    const string BoldFontPath = "Assets/Fonts/Kanit-Bold.ttf";
+    const string RegularFontPath = "Assets/Resources/Fonts/Kanit-Regular.ttf";
+    const string BoldFontPath = "Assets/Resources/Fonts/Kanit-Bold.ttf";
     const int CornerRadius = 24;
 
     public static readonly Color Background = new Color(0.07f, 0.06f, 0.16f);

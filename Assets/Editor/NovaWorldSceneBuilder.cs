@@ -32,7 +32,7 @@ static class NovaWorldSceneBuilder
         BuildHouses(world);
         BuildNature(world);
 
-        var player = Player(world, new Vector3(0f, 0f, -12.5f), 0f, out _);
+        var player = Player(world, new Vector3(0f, 0f, -9.5f), 0f, out var cameraRig);
         var playerTag = NameTag(player.transform, "player", Gold);
         playerTag.canvas.transform.localScale *= 0.6f; // it sits right in front of the camera
 
@@ -41,18 +41,32 @@ static class NovaWorldSceneBuilder
         var mint = Npc("female-b", "Mint", "มิ้นท์", people, new Vector3(-1.2f, 0f, -4.6f), 160f);
         var phum = Npc("male-f", "Phum", "ภูมิ", people, new Vector3(1.0f, 0f, -4.9f), 200f);
         var mintTalk = MakeInteractable(mint, "คุย|กับ|มิ้นท์", 2.4f, 2.45f);
-        Npc("male-d", "ZeroX", "ZeroX", people, new Vector3(-12.5f, 0f, 9f), 120f);
+        var zerox = Npc("male-d", "ZeroX", "ZeroX", people, new Vector3(-12.5f, 0f, 9f), 120f);
         Wanderers(people);
+
+        // Players who walk up to you during the story. Hidden until the director calls them over.
+        var visitors = new[]
+        {
+            Visitor("female-a", "Fon", "Fon_2/3", people), Visitor("male-a", "Kai", "Kai_Gamer", people),
+            Visitor("male-c", "Admin", "NovaW0rld_Admin", people), Visitor("male-e", "EventBot", "NovaW0rld_Event", people),
+        };
 
         BuildHud();
 
         var director = new GameObject("Director").AddComponent<NovaWorldDirector>();
         var so = new SerializedObject(director);
         Bind(so, "player", player);
+        Bind(so, "cameraRig", cameraRig);
+        Bind(so, "pickerView", Spot("PickerView", world, new Vector3(0.4f, 1.5f, -7.4f), new Vector3(0f, 0.8f, -9.5f)));
         Bind(so, "playerNameTag", playerTag);
         Bind(so, "mint", mintTalk);
         Bind(so, "mintBody", mint.transform);
         Bind(so, "phumBody", phum.transform);
+        Bind(so, "fonBody", visitors[0]);
+        Bind(so, "kaiBody", visitors[1]);
+        Bind(so, "adminBody", visitors[2]);
+        Bind(so, "eventBody", visitors[3]);
+        Bind(so, "zeroxBody", zerox.transform);
         so.ApplyModifiedPropertiesWithoutUndo();
 
         SaveScene(scene, ScenePath, "Assets/Scenes/Bedroom.unity");
@@ -178,6 +192,14 @@ static class NovaWorldSceneBuilder
             var plant = Prop(Nature + flowers[i % flowers.Length] + ".fbx", nature, p, (float)random.NextDouble() * 360f, 3f);
             foreach (var c in plant.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
         }
+    }
+
+    static Transform Visitor(string model, string name, string handle, Transform people)
+    {
+        var npc = Npc(model, name, handle, people, new Vector3(0f, 0f, 30f), 0f);
+        Object.DestroyImmediate(npc.GetComponent<CapsuleCollider>()); // they walk right up to the player
+        npc.SetActive(false);
+        return npc.transform;
     }
 
     static void Wanderers(Transform people)

@@ -5,13 +5,21 @@ using UnityEngine.UI;
 using static UiKit;
 
 /// <summary>
-/// Generates Assets/Scenes/ProfileSetup.unity (Chapter 1) so the layout can be rebuilt after code changes.
-/// Run it from Tools > Cyberbullying Game > Build Profile Setup Scene.
+/// Generates Assets/Scenes/ProfileSetup.unity: the real Nova World sign-up page (novaworld.com) in a browser on the
+/// bedroom computer, in the game's own look (white and green). Run Tools > Cyberbullying Game > Build Profile Setup Scene.
 /// Thai copy that may wrap marks word breaks with '|' (see ThaiText).
 /// </summary>
 static class ProfileSetupSceneBuilder
 {
     const string ScenePath = "Assets/Scenes/ProfileSetup.unity";
+    const string PlexPath = "Assets/Resources/Fonts/IBMPlexSansThai-Regular.ttf";
+
+    static readonly Color Page = new Color(0.93f, 0.95f, 0.94f);
+    static readonly Color Green = new Color(0.24f, 0.56f, 0.36f);
+    static readonly Color Ink = new Color(0.17f, 0.23f, 0.18f);
+    static readonly Color Muted = new Color(0.36f, 0.42f, 0.37f);
+    static readonly Color Soft = new Color(0.95f, 0.96f, 0.95f);
+    static readonly Color Chrome = new Color(0.87f, 0.88f, 0.9f);
 
     [MenuItem("Tools/Cyberbullying Game/Build Profile Setup Scene")]
     static void Build()
@@ -22,101 +30,101 @@ static class ProfileSetupSceneBuilder
         var controller = canvas.gameObject.AddComponent<ProfileSetupController>();
         var so = new SerializedObject(controller);
 
-        TopBar(canvas, "บทที่ 1  ·  สร้างโปรไฟล์");
-        Bind(so, "introPanel", BuildIntro(canvas, controller));
-        Bind(so, "profilePanel", BuildProfileForm(canvas, controller, so));
-        Bind(so, "confirmPanel", BuildConfirm(canvas, controller, so));
-        Bind(so, "donePanel", BuildDone(canvas, controller, so));
+        Fill("Page", canvas, Page);
+        BuildBrowserBar(canvas);
+        BuildSiteHeader(canvas);
+        BuildForm(canvas, controller, so);
+        BuildPreview(canvas, so);
         so.ApplyModifiedPropertiesWithoutUndo();
 
         SaveScene(scene, ScenePath, "Assets/Scenes/MainMenu.unity");
     }
 
-    static GameObject BuildIntro(Transform canvas, ProfileSetupController controller)
+    static void Fill(string name, Transform parent, Color color)
     {
-        var panel = Stretch("IntroPanel", canvas);
-        var card = Box("Card", panel, Vector2.zero, new Vector2(1000f, 680f), Card);
-        Label("Logo", card, "NOVA WORLD", 84, Brand, FontStyle.Bold, new Vector2(0f, 235f), new Vector2(900f, 110f));
-        Label("Heading", card, "มิ้นท์ชวนคุณมาเล่น Nova World!", 42, DarkText, FontStyle.Bold, new Vector2(0f, 130f), new Vector2(900f, 60f));
-
-        var bubble = Box("InviteBubble", card, new Vector2(0f, 5f), new Vector2(760f, 140f), Secondary);
-        Label("Invite", bubble, "“มาเล่น|ด้วยกันสิ! ทั้งห้อง|เล่นกัน|หมดแล้ว สร้าง|โปรไฟล์|ให้เพื่อน|หา|เจอ|ด้วยนะ”", 30, DarkText, FontStyle.Normal, Vector2.zero, new Vector2(680f, 120f));
-
-        Label("Activity", card, "เพื่อนร่วมห้อง 27 คนเล่น Nova World แล้ว", 26, Brand, FontStyle.Normal, new Vector2(0f, -115f), new Vector2(800f, 40f));
-        MakeButton("CreateProfileButton", card, "สร้างโปรไฟล์", new Vector2(0f, -225f), new Vector2(520f, 90f), Brand, Color.white, controller.StartProfile);
-        return panel.gameObject;
+        var rect = Stretch(name, parent);
+        rect.gameObject.AddComponent<Image>().color = color;
     }
 
-    static GameObject BuildProfileForm(Transform canvas, ProfileSetupController controller, SerializedObject so)
+    static RectTransform Plain(string name, Transform parent, Vector2 position, Vector2 size, Color color)
     {
-        var panel = Stretch("ProfilePanel", canvas);
+        var rect = Rect(name, parent, position, size);
+        var image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return rect;
+    }
 
-        // Left: the form.
-        var form = Box("FormCard", panel, new Vector2(-340f, -30f), new Vector2(920f, 860f), Card);
-        Label("Heading", form, "สร้างโปรไฟล์ผู้เล่น", 46, DarkText, FontStyle.Bold, new Vector2(0f, 365f), new Vector2(840f, 60f), TextAnchor.MiddleLeft);
-        Label("Subheading", form, "เลือกว่าจะให้ข้อมูลอะไรแสดงบนโปรไฟล์สาธารณะ", 28, MutedText, FontStyle.Normal, new Vector2(0f, 315f), new Vector2(840f, 40f), TextAnchor.MiddleLeft);
+    /// <summary>The browser around the page: tab strip and the address bar showing the real site.</summary>
+    static void BuildBrowserBar(Transform canvas)
+    {
+        var plex = AssetDatabase.LoadAssetAtPath<Font>(PlexPath);
+        var strip = Plain("TabStrip", canvas, new Vector2(0f, 518f), new Vector2(1920f, 44f), Chrome);
+        var tab = Box("Tab", strip, new Vector2(-760f, -2f), new Vector2(360f, 40f), Color.white);
+        Label("Title", tab, "Nova World - สมัครสมาชิก", 20, Ink, FontStyle.Normal, new Vector2(-10f, 0f), new Vector2(320f, 36f), TextAnchor.MiddleLeft).font = plex;
 
-        FieldRow(form, so, "FullName", "ชื่อ-นามสกุลจริง", "เช่น ภูมิ ใจดี", 240f, InputField.ContentType.Standard, 40, "fullNameInput", "fullNamePrivate");
-        FieldRow(form, so, "Age", "อายุ", "เช่น 14", 105f, InputField.ContentType.IntegerNumber, 2, "ageInput", "agePrivate");
-        FieldRow(form, so, "School", "โรงเรียน / วิทยาลัย / มหาวิทยาลัย", "เช่น โรงเรียนบ้านสวนวิทยา", -30f, InputField.ContentType.Standard, 60, "schoolInput", "schoolPrivate");
+        var bar = Plain("Toolbar", canvas, new Vector2(0f, 468f), new Vector2(1920f, 56f), Color.white);
+        Label("Nav", bar, "‹   ›   ↻", 26, Muted, FontStyle.Normal, new Vector2(-860f, 0f), new Vector2(160f, 44f), TextAnchor.MiddleLeft).font = plex;
+        var address = Box("Address", bar, new Vector2(-60f, 0f), new Vector2(1440f, 42f), new Color(0.95f, 0.95f, 0.96f));
+        Label("Url", address, "novaworld.com/signup", 22, Ink, FontStyle.Normal, new Vector2(10f, 0f), new Vector2(1400f, 36f), TextAnchor.MiddleLeft).font = plex;
+        Plain("Line", canvas, new Vector2(0f, 439f), new Vector2(1920f, 2f), Chrome);
+    }
 
-        Label("PhotoLabel", form, "รูปโปรไฟล์", 28, DarkText, FontStyle.Bold, new Vector2(0f, -165f), new Vector2(840f, 40f), TextAnchor.MiddleLeft);
-        Bind(so, "realPhotoButton", MakeButton("RealPhotoButton", form, "รูปถ่ายจริง", new Vector2(-285f, -225f), new Vector2(270f, 70f), Secondary, DarkText, controller.ChooseRealPhoto));
-        Bind(so, "avatarButton", MakeButton("AvatarButton", form, "รูปการ์ตูน", new Vector2(0f, -225f), new Vector2(270f, 70f), Secondary, DarkText, controller.ChooseAvatar));
-        Bind(so, "noPhotoButton", MakeButton("NoPhotoButton", form, "ไม่ใส่รูป", new Vector2(285f, -225f), new Vector2(270f, 70f), Secondary, DarkText, controller.ChooseNoPhoto));
+    static void BuildSiteHeader(Transform canvas)
+    {
+        Label("Logo", canvas, "NOVA WORLD", 46, Green, FontStyle.Bold, new Vector2(-560f, 385f), new Vector2(700f, 64f), TextAnchor.MiddleLeft);
+        Label("SignIn", canvas, "มีบัญชีแล้ว? เข้าสู่ระบบ", 24, Muted, FontStyle.Normal, new Vector2(560f, 385f), new Vector2(600f, 40f), TextAnchor.MiddleRight);
+    }
 
-        Bind(so, "errorText", Label("ErrorText", form, "", 26, Error, FontStyle.Bold, new Vector2(0f, -295f), new Vector2(840f, 40f)));
-        MakeButton("PostButton", form, "โพสต์โปรไฟล์", new Vector2(0f, -365f), new Vector2(840f, 80f), Brand, Color.white, controller.RequestPost);
+    static void BuildForm(Transform canvas, ProfileSetupController controller, SerializedObject so)
+    {
+        var form = Box("Form", canvas, new Vector2(-300f, -60f), new Vector2(920f, 780f), Color.white);
+        Label("Heading", form, "สร้างบัญชีผู้เล่น", 44, Ink, FontStyle.Bold, new Vector2(0f, 330f), new Vector2(840f, 60f), TextAnchor.MiddleLeft);
 
-        // Right: live preview of what other players will see.
-        Label("PreviewCaption", panel, "คนอื่นเห็นโปรไฟล์คุณแบบนี้", 24, LightText, FontStyle.Bold, new Vector2(470f, 430f), new Vector2(560f, 40f));
-        var preview = Box("PreviewCard", panel, new Vector2(470f, -30f), new Vector2(560f, 860f), Card);
-        Box("Banner", preview, new Vector2(0f, 340f), new Vector2(520f, 140f), Brand);
+        var note = Rect("Autofill", form, new Vector2(0f, 275f), new Vector2(840f, 40f));
+        Circle("Dot", note, new Vector2(-405f, 0f), 26f, Green);
+        Label("Text", note, "กรอกข้อมูลให้แล้วจากบัญชีของคุณ", 23, Green, FontStyle.Normal, new Vector2(25f, 0f), new Vector2(790f, 36f), TextAnchor.MiddleLeft);
 
-        var photo = Rect("Photo", preview, new Vector2(0f, 250f), new Vector2(230f, 230f)).gameObject.AddComponent<Image>();
+        Field(form, so, "Name", "ชื่อที่แสดงในเกม", 205f, 840f, InputField.ContentType.Standard, 30, "nameInput");
+        Field(form, so, "Age", "อายุ", 70f, 300f, InputField.ContentType.IntegerNumber, 2, "ageInput");
+        Field(form, so, "School", "โรงเรียน", -65f, 840f, InputField.ContentType.Standard, 50, "schoolInput");
+
+        Label("PhotoLabel", form, "รูปโปรไฟล์", 26, Ink, FontStyle.Bold, new Vector2(0f, -200f), new Vector2(840f, 40f), TextAnchor.MiddleLeft);
+        Bind(so, "realPhotoButton", MakeButton("RealPhoto", form, "รูปถ่ายจริง", new Vector2(-285f, -255f), new Vector2(270f, 64f), Soft, Ink, controller.ChooseRealPhoto, 26));
+        Bind(so, "avatarButton", MakeButton("Avatar", form, "รูปการ์ตูน", new Vector2(0f, -255f), new Vector2(270f, 64f), Soft, Ink, controller.ChooseAvatar, 26));
+        Bind(so, "noPhotoButton", MakeButton("NoPhoto", form, "ไม่ใส่รูป", new Vector2(285f, -255f), new Vector2(270f, 64f), Soft, Ink, controller.ChooseNoPhoto, 26));
+
+        Bind(so, "errorText", Label("Error", form, "", 24, new Color(0.76f, 0.27f, 0.23f), FontStyle.Bold, new Vector2(0f, -305f), new Vector2(840f, 36f)));
+        MakeButton("SignUp", form, "สร้างบัญชี", new Vector2(0f, -350f), new Vector2(840f, 72f), Green, Color.white, controller.SignUp, 30);
+    }
+
+    static void Field(Transform form, SerializedObject so, string name, string label, float y, float width,
+        InputField.ContentType contentType, int characterLimit, string field)
+    {
+        Label(name + "Label", form, label, 26, Ink, FontStyle.Bold, new Vector2(0f, y), new Vector2(840f, 38f), TextAnchor.MiddleLeft);
+        var input = MakeInput(name + "Input", form, "", new Vector2(-420f + width / 2f, y - 52f), new Vector2(width, 64f), contentType, characterLimit);
+        input.image.color = Soft;
+        input.textComponent.color = Ink;
+        input.textComponent.fontSize = 28;
+        Bind(so, field, input);
+    }
+
+    /// <summary>The live preview: the profile card other players will see in the game.</summary>
+    static void BuildPreview(Transform canvas, SerializedObject so)
+    {
+        Label("Caption", canvas, "ผู้เล่นคนอื่นจะเห็นโปรไฟล์คุณแบบนี้", 24, Muted, FontStyle.Normal, new Vector2(480f, 315f), new Vector2(560f, 40f));
+        var card = Box("Preview", canvas, new Vector2(480f, -80f), new Vector2(540f, 740f), Color.white);
+        Box("Banner", card, new Vector2(0f, 300f), new Vector2(500f, 110f), new Color(0.87f, 0.94f, 0.89f));
+
+        var photo = Rect("Photo", card, new Vector2(0f, 210f), new Vector2(210f, 210f)).gameObject.AddComponent<Image>();
         photo.preserveAspect = true;
         Bind(so, "previewPhoto", photo);
 
-        Bind(so, "previewName", Label("Name", preview, "@player0000", 40, DarkText, FontStyle.Bold, new Vector2(0f, 90f), new Vector2(500f, 60f)));
-        Bind(so, "previewHandle", Label("Handle", preview, "@player0000", 26, MutedText, FontStyle.Normal, new Vector2(0f, 45f), new Vector2(500f, 40f)));
-        Box("DividerTop", preview, new Vector2(0f, 0f), new Vector2(460f, 2f), Divider);
-
-        var details = Label("Details", preview, "อายุ:\nโรงเรียน:", 30, DarkText, FontStyle.Normal, new Vector2(0f, -110f), new Vector2(460f, 180f), TextAnchor.UpperLeft);
+        Bind(so, "previewName", Label("Name", card, "", 38, Ink, FontStyle.Bold, new Vector2(0f, 60f), new Vector2(480f, 56f)));
+        Label("Level", card, "Lv.1  ·  เพิ่งเริ่มเล่น", 24, Muted, FontStyle.Normal, new Vector2(0f, 15f), new Vector2(480f, 36f));
+        Plain("Divider", card, new Vector2(0f, -25f), new Vector2(460f, 2f), Soft);
+        var details = Label("Details", card, "", 28, Ink, FontStyle.Normal, new Vector2(0f, -140f), new Vector2(460f, 190f), TextAnchor.UpperLeft);
         details.lineSpacing = 1.3f;
         Bind(so, "previewDetails", details);
-
-        Box("DividerBottom", preview, new Vector2(0f, -350f), new Vector2(460f, 2f), Divider);
-        Label("Visibility", preview, "โปรไฟล์สาธารณะ  ·  ทุกคนมองเห็น", 24, MutedText, FontStyle.Normal, new Vector2(0f, -390f), new Vector2(500f, 40f));
-
-        return panel.gameObject;
-    }
-
-    static GameObject BuildConfirm(Transform canvas, ProfileSetupController controller, SerializedObject so)
-    {
-        var overlay = Overlay("ConfirmPanel", canvas);
-        var card = Box("Card", overlay, Vector2.zero, new Vector2(860f, 680f), Card);
-        Label("Title", card, "โพสต์โปรไฟล์เลยไหม?", 46, DarkText, FontStyle.Bold, new Vector2(0f, 270f), new Vector2(760f, 60f));
-        Bind(so, "confirmBody", Label("Body", card, "", 28, DarkText, FontStyle.Normal, new Vector2(0f, 25f), new Vector2(760f, 390f), TextAnchor.UpperLeft));
-        MakeButton("EditButton", card, "กลับไปแก้ไข", new Vector2(-195f, -265f), new Vector2(360f, 80f), Secondary, DarkText, controller.CancelPost);
-        MakeButton("PostItButton", card, "โพสต์เลย", new Vector2(195f, -265f), new Vector2(360f, 80f), Brand, Color.white, controller.ConfirmPost);
-        return overlay.gameObject;
-    }
-
-    static GameObject BuildDone(Transform canvas, ProfileSetupController controller, SerializedObject so)
-    {
-        var overlay = Overlay("DonePanel", canvas);
-        var card = Box("Card", overlay, Vector2.zero, new Vector2(860f, 560f), Card);
-        Label("Title", card, "โปรไฟล์ของคุณออนไลน์แล้ว!", 46, Brand, FontStyle.Bold, new Vector2(0f, 200f), new Vector2(760f, 60f));
-        Bind(so, "doneBody", Label("Body", card, "", 30, DarkText, FontStyle.Normal, new Vector2(0f, 20f), new Vector2(760f, 260f)));
-        MakeButton("ContinueButton", card, "ไปต่อ", new Vector2(0f, -195f), new Vector2(420f, 80f), Brand, Color.white, controller.Continue);
-        return overlay.gameObject;
-    }
-
-    static void FieldRow(Transform card, SerializedObject so, string name, string label, string placeholder, float y,
-        InputField.ContentType contentType, int characterLimit, string inputField, string toggleField)
-    {
-        Label(name + "Label", card, label, 28, DarkText, FontStyle.Bold, new Vector2(0f, y), new Vector2(840f, 40f), TextAnchor.MiddleLeft);
-        Bind(so, inputField, MakeInput(name + "Input", card, placeholder, new Vector2(-140f, y - 55f), new Vector2(560f, 70f), contentType, characterLimit));
-        Bind(so, toggleField, MakeToggle(name + "Private", card, "ไม่เปิดเผย", new Vector2(295f, y - 55f), new Vector2(250f, 50f)));
     }
 }

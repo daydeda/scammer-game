@@ -24,6 +24,12 @@ static class WorldKit
     const string MarkerMaterialPath = "Assets/Art/Materials/Marker.mat";
 
     /// <summary>The looks the player can pick from in the bedroom (Mint, ภูมิ and ZeroX use others).</summary>
+    // HUD colours: neutral dark glass over the 3D world, with Nova World's green (no app-style purple).
+    public static readonly Color HudDark = new Color(0.06f, 0.08f, 0.07f, 0.72f);
+    public static readonly Color HudInk = new Color(0.17f, 0.23f, 0.18f);
+    public static readonly Color HudGreen = new Color(0.24f, 0.56f, 0.36f);
+    public static readonly Color HudAccent = new Color(0.62f, 0.88f, 0.7f);
+
     public static readonly string[] PlayerModels = { "female-f", "male-a", "female-a", "male-e", "female-c" };
 
     public static string CharacterModel(string id) => Kenney + "MiniCharacters/character-" + id + ".fbx";
@@ -209,10 +215,9 @@ static class WorldKit
         rect.localPosition = new Vector3(0f, 1.95f, 0f);
         rect.localScale = Vector3.one * 0.006f;
 
-        var background = Box("Background", rect, Vector2.zero, new Vector2(40f + text.Length * 26f, 64f), new Color(0.07f, 0.06f, 0.16f, 0.7f));
+        var background = Box("Background", rect, Vector2.zero, new Vector2(40f + text.Length * 26f, 64f), HudDark);
         var label = Label("Name", rect, text, 36, Color.white, FontStyle.Bold, Vector2.zero, new Vector2(400f, 64f));
         label.GetComponent<RectTransform>().SetAsLastSibling();
-        background.GetComponent<Image>().color = new Color(color.r * 0.5f, color.g * 0.5f, color.b * 0.5f, 0.75f);
         return label;
     }
 
@@ -261,6 +266,36 @@ static class WorldKit
     }
 
     /// <summary>An empty marker transform, e.g. a seat or a camera view. A view looks from <paramref name="position"/> at <paramref name="lookAt"/>.</summary>
+    /// <summary>The real-life player: no visible body, a camera at eye height, and the same interactor as the avatar.</summary>
+    public static FirstPersonRig FirstPersonPlayer(Transform parent, Vector3 position, float yaw)
+    {
+        var root = new GameObject("Player");
+        root.transform.SetParent(parent, false);
+        root.transform.localPosition = position;
+        root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        root.layer = 2; // Ignore Raycast
+
+        var body = root.AddComponent<CharacterController>();
+        body.center = new Vector3(0f, 0.85f, 0f);
+        body.height = 1.7f;
+        body.radius = 0.3f;
+        body.stepOffset = 0.3f;
+        root.AddComponent<PlayerInteractor>();
+
+        var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+        cameraObject.tag = "MainCamera";
+        cameraObject.transform.SetParent(parent, false);
+        var camera = cameraObject.GetComponent<Camera>();
+        camera.fieldOfView = 65f;
+        camera.nearClipPlane = 0.05f;
+
+        var rig = root.AddComponent<FirstPersonRig>();
+        var so = new SerializedObject(rig);
+        Bind(so, "cameraTransform", cameraObject.transform);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return rig;
+    }
+
     public static Transform Spot(string name, Transform parent, Vector3 position, Vector3? lookAt = null, float yaw = 0f)
     {
         var spot = new GameObject(name).transform;
@@ -344,19 +379,18 @@ static class WorldKit
         look.gameObject.AddComponent<LookArea>();
 
         // Objective, top-left.
-        var objective = Box("Objective", content, new Vector2(330f, -80f), new Vector2(600f, 110f), new Color(0.07f, 0.06f, 0.16f, 0.82f));
+        var objective = Box("Objective", content, new Vector2(330f, -64f), new Vector2(600f, 68f), HudDark);
         Anchor(objective, new Vector2(0f, 1f));
-        Label("Title", objective, "เป้าหมาย", 22, Gold, FontStyle.Bold, new Vector2(0f, 28f), new Vector2(550f, 34f), TextAnchor.MiddleLeft);
         Bind(so, "objectiveRoot", objective.gameObject);
-        Bind(so, "objectiveText", Label("Text", objective, "", 28, Color.white, FontStyle.Normal, new Vector2(0f, -14f), new Vector2(550f, 50f), TextAnchor.MiddleLeft));
+        Bind(so, "objectiveText", Label("Text", objective, "", 28, Color.white, FontStyle.Normal, Vector2.zero, new Vector2(550f, 56f), TextAnchor.MiddleLeft));
 
         // Use prompt, bottom-right under the thumb: press E or tap it.
-        var prompt = MakeButton("Prompt", content, "", new Vector2(-330f, 220f), new Vector2(480f, 92f), Brand, Color.white, hud.Prompt, 32);
+        var prompt = MakeButton("Prompt", content, "", new Vector2(-330f, 220f), new Vector2(480f, 84f), HudDark, Color.white, hud.Prompt, 30);
         Anchor((RectTransform)prompt.transform, new Vector2(1f, 0f));
         var promptLabel = prompt.GetComponentInChildren<Text>();
         promptLabel.rectTransform.offsetMin = new Vector2(80f, 0f);
         var key = Box("Key", prompt.transform, new Vector2(-180f, 0f), new Vector2(60f, 60f), Color.white);
-        Label("E", key, "E", 32, Brand, FontStyle.Bold, Vector2.zero, new Vector2(60f, 60f));
+        Label("E", key, "E", 32, HudInk, FontStyle.Bold, Vector2.zero, new Vector2(60f, 60f));
         Bind(so, "promptRoot", prompt.gameObject);
         Bind(so, "promptText", promptLabel);
         Bind(so, "promptKey", key.gameObject);
@@ -397,13 +431,13 @@ static class WorldKit
         Bind(so, "dialogueRoot", root.gameObject);
 
         // The whole box is a button: tap or click it to go on.
-        var box = MakeButton("Box", root, "", Vector2.zero, new Vector2(1320f, 240f), Card, DarkText, hud.Advance);
+        var box = MakeButton("Box", root, "", Vector2.zero, new Vector2(1320f, 240f), HudDark, Color.white, hud.Advance);
         Object.DestroyImmediate(box.GetComponentInChildren<Text>().gameObject);
 
-        var speaker = Box("Speaker", root, new Vector2(-480f, 120f), new Vector2(300f, 62f), Brand);
-        Bind(so, "dialogueSpeaker", Label("Name", speaker, "", 30, Color.white, FontStyle.Bold, Vector2.zero, new Vector2(280f, 62f)));
-        Bind(so, "dialogueText", Label("Text", root, "", 34, DarkText, FontStyle.Normal, new Vector2(0f, 0f), new Vector2(1200f, 150f), TextAnchor.MiddleLeft));
-        Bind(so, "dialogueNextHint", Label("Next", root, "แตะ|เพื่อ|ไป|ต่อ", 22, MutedText, FontStyle.Normal, new Vector2(530f, -95f), new Vector2(220f, 36f), TextAnchor.MiddleRight).gameObject);
+        var speaker = Rect("Speaker", root, new Vector2(-300f, 82f), new Vector2(680f, 44f));
+        Bind(so, "dialogueSpeaker", Label("Name", speaker, "", 28, HudAccent, FontStyle.Bold, Vector2.zero, new Vector2(680f, 44f), TextAnchor.MiddleLeft));
+        Bind(so, "dialogueText", Label("Text", root, "", 32, Color.white, FontStyle.Normal, new Vector2(0f, -18f), new Vector2(1200f, 140f), TextAnchor.UpperLeft));
+        Bind(so, "dialogueNextHint", Label("Next", root, "▾", 30, new Color(1f, 1f, 1f, 0.6f), FontStyle.Normal, new Vector2(610f, -90f), new Vector2(60f, 40f)).gameObject);
 
         // Answers stack upwards on the right, above the box. They share one colour so none looks like the right answer.
         var buttons = so.FindProperty("choiceButtons");
@@ -411,7 +445,7 @@ static class WorldKit
         buttons.arraySize = labels.arraySize = 4;
         for (int i = 0; i < 4; i++)
         {
-            var choice = MakeButton("Choice" + i, root, "", new Vector2(380f, 205f + i * 92f), new Vector2(560f, 80f), Brand, Color.white, null);
+            var choice = MakeButton("Choice" + i, root, "", new Vector2(380f, 205f + i * 92f), new Vector2(560f, 80f), HudDark, Color.white, null);
             UnityEventTools.AddIntPersistentListener(choice.onClick, hud.SelectChoice, i);
             buttons.GetArrayElementAtIndex(i).objectReferenceValue = choice;
             labels.GetArrayElementAtIndex(i).objectReferenceValue = choice.GetComponentInChildren<Text>();
@@ -449,10 +483,10 @@ static class WorldKit
     {
         var overlay = Overlay("Notice", content);
         Bind(so, "noticeRoot", overlay.gameObject);
-        var card = Box("Card", overlay, Vector2.zero, new Vector2(820f, 460f), Card);
-        Bind(so, "noticeTitle", Label("Title", card, "", 42, Brand, FontStyle.Bold, new Vector2(0f, 150f), new Vector2(740f, 60f)));
-        Bind(so, "noticeBody", Label("Body", card, "", 30, DarkText, FontStyle.Normal, new Vector2(0f, 20f), new Vector2(720f, 170f)));
-        var button = MakeButton("Button", card, "", new Vector2(0f, -150f), new Vector2(420f, 84f), Brand, Color.white, hud.Advance);
+        var card = Box("Card", overlay, Vector2.zero, new Vector2(820f, 460f), Color.white);
+        Bind(so, "noticeTitle", Label("Title", card, "", 40, HudInk, FontStyle.Bold, new Vector2(0f, 150f), new Vector2(740f, 60f)));
+        Bind(so, "noticeBody", Label("Body", card, "", 30, HudInk, FontStyle.Normal, new Vector2(0f, 20f), new Vector2(720f, 170f)));
+        var button = MakeButton("Button", card, "", new Vector2(0f, -150f), new Vector2(420f, 84f), HudGreen, Color.white, hud.Advance);
         Bind(so, "noticeButtonText", button.GetComponentInChildren<Text>());
     }
 
@@ -461,11 +495,11 @@ static class WorldKit
         var root = Rect("Picker", content, new Vector2(0f, 220f), new Vector2(900f, 320f));
         Anchor(root, new Vector2(0.5f, 0f));
         Bind(so, "pickerRoot", root.gameObject);
-        var title = Box("Title", root, new Vector2(0f, 100f), new Vector2(640f, 90f), new Color(0.07f, 0.06f, 0.16f, 0.82f));
+        var title = Box("Title", root, new Vector2(0f, 100f), new Vector2(640f, 90f), HudDark);
         Label("Text", title, "เลือก|ตัว|ละคร|ของ|คุณ", 40, Color.white, FontStyle.Bold, Vector2.zero, new Vector2(600f, 80f));
-        MakeButton("Previous", root, "<", new Vector2(-340f, -40f), new Vector2(130f, 100f), Secondary, DarkText, hud.PickerPrevious, 48);
-        MakeButton("Confirm", root, "เลือก|ตัว|นี้", new Vector2(0f, -40f), new Vector2(440f, 100f), Brand, Color.white, hud.PickerConfirm, 34);
-        MakeButton("Next", root, ">", new Vector2(340f, -40f), new Vector2(130f, 100f), Secondary, DarkText, hud.PickerNext, 48);
+        MakeButton("Previous", root, "<", new Vector2(-340f, -40f), new Vector2(130f, 100f), Color.white, HudInk, hud.PickerPrevious, 48);
+        MakeButton("Confirm", root, "เลือก|ตัว|นี้", new Vector2(0f, -40f), new Vector2(440f, 100f), HudGreen, Color.white, hud.PickerConfirm, 34);
+        MakeButton("Next", root, ">", new Vector2(340f, -40f), new Vector2(130f, 100f), Color.white, HudInk, hud.PickerNext, 48);
     }
 
     /// <summary>Anchors a rect to a screen corner or edge so it stays there on any aspect ratio.</summary>

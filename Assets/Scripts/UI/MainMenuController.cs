@@ -32,6 +32,7 @@ public class MainMenuController : MonoBehaviour
 
     public void StartGame()
     {
+        GameSession.NewGame();
         SceneManager.LoadScene(gameSceneName);
     }
 

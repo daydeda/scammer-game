@@ -43,9 +43,29 @@ public class ThaiText : Text
         if (Thai.HasShapedGlyphs(m_Text)) m_Text = Thai.Shape(m_Text);
     }
 
+    /// <summary>
+    /// The box this text needs when it may be at most <paramref name="maxWidth"/> wide: its one-line width if that fits,
+    /// otherwise maxWidth and the height of the lines it wraps to. Used to size chat bubbles. Must be under a canvas.
+    /// </summary>
+    public Vector2 Measure(float maxWidth)
+    {
+        var generator = cachedTextGeneratorForLayout;
+        float scale = pixelsPerUnit > 0f ? pixelsPerUnit : 1f;
+        float width = generator.GetPreferredWidth(m_Text, GetGenerationSettings(Vector2.zero)) / scale;
+        string laidOut = m_Text;
+        if (width > maxWidth)
+        {
+            width = maxWidth;
+            if (wrapThai) laidOut = Wrap(m_Text, maxWidth * 0.98f);
+        }
+        float height = generator.GetPreferredHeight(laidOut, GetGenerationSettings(new Vector2(maxWidth, 0f))) / scale;
+        return new Vector2(Mathf.Ceil(width), Mathf.Ceil(height));
+    }
+
     protected override void OnPopulateMesh(VertexHelper toFill)
     {
         string original = m_Text;
+        RequestMarkGlyphs(original);
         if (!wrapThai || font == null || horizontalOverflow != HorizontalWrapMode.Wrap || resizeTextForBestFit || string.IsNullOrEmpty(original))
         {
             base.OnPopulateMesh(toFill);
@@ -121,6 +141,27 @@ public class ThaiText : Text
                 vertex.position += new Vector3(dx, dy, 0f);
                 mesh.SetUIVertex(vertex, v);
             }
+        }
+        m_DisableFontTextureRebuiltCallback = false;
+    }
+
+    /// <summary>
+    /// Loads the glyphs PlaceMarks measures before any mesh is built. Adding a glyph rebuilds the font texture,
+    /// which re-meshes every other Text through the shared VertexHelper and would wipe the vertices being edited.
+    /// </summary>
+    void RequestMarkGlyphs(string s)
+    {
+        if (string.IsNullOrEmpty(s) || font == null) return;
+        int bold = 0;
+        m_DisableFontTextureRebuiltCallback = true;
+        for (int i = 0; i < s.Length; i++)
+        {
+            char c = s[i];
+            if (c == '<' && supportRichText && TrySkipTag(s, i, ref bold, out int close)) { i = close; continue; }
+            if (!(Thai.IsUpperVowel(c) || Thai.IsToneMark(c)) || !Thai.IsStackedTone(s, i)) continue;
+            var style = bold > 0 ? FontStyle.Bold : fontStyle;
+            Glyph(i > 0 && Thai.IsUpperVowel(s[i - 1]) ? s[i - 1] : 'ํ', ReferenceSize, style);
+            Glyph(c, ReferenceSize, style);
         }
         m_DisableFontTextureRebuiltCallback = false;
     }
